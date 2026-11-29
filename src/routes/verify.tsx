@@ -115,6 +115,10 @@ const ERRORS: Record<ErrorKind, [string, string]> = {
     "Axex could not identify the exact cause. Try again, or contact server staff with your Case ID.",
   ],
   turnstileRetry: ["Check again", "Please complete the security check again."],
+  orbitFailed: [
+    "Verification failed",
+    "Orbit could not confirm this challenge. You are still unverified; contact server staff if you believe this was a mistake.",
+  ],
   authCancelled: [
     "Discord authorization cancelled",
     "Discord reported that authorization was denied. No verification result was submitted. You can try authorizing again.",
@@ -242,7 +246,7 @@ type OrbitApi = {
       theme: "auto";
       getSession: () => Promise<string>;
       onSuccess: (token: string) => void;
-      onFail: () => void;
+      onFail: (reason: string) => void;
       onError: () => void;
       onHelp: () => void;
     },
@@ -712,13 +716,18 @@ function VerifyPage() {
   }, [demoMode, fail, phase, token]);
 
   const submitAttempt = useCallback(
-    async (turnstileToken: string, clickMs: number, honeypotTriggered = false) => {
+    async (
+      turnstileToken: string,
+      clickMs: number,
+      honeypotTriggered = false,
+      orbitFailure = false,
+    ) => {
       console.log("[verify] Submitting Turnstile proof:", { honeypotTriggered });
       if (demoMode) {
         console.log("[verify] Demo result accepted locally");
         return { success: true, passed: turnstileToken === "dev-bypass" };
       }
-      if (!shouldSubmitTurnstileToken(turnstileToken)) {
+      if (!orbitFailure && !shouldSubmitTurnstileToken(turnstileToken)) {
         console.log("[verify] Ignored empty Turnstile token before callback submission");
         return null;
       }
@@ -730,7 +739,11 @@ function VerifyPage() {
         body: JSON.stringify({
           token,
           challengeId: challenge.challengeId,
-          ...(challenge.mode === "orbit" ? { orbitToken: turnstileToken } : { turnstileToken }),
+          ...(orbitFailure
+            ? { orbitFailure: true }
+            : challenge.mode === "orbit"
+              ? { orbitToken: turnstileToken }
+              : { turnstileToken }),
           discordId: u?.id,
           discordTag: u?.username,
           discordAvatar: u?.avatar,
@@ -770,8 +783,9 @@ function VerifyPage() {
       turnstileToken: string,
       clickMs: number,
       honeypotTriggered = false,
+      orbitFailure = false,
     ): Promise<"retry" | void> => {
-      const result = await submitAttempt(turnstileToken, clickMs, honeypotTriggered);
+      const result = await submitAttempt(turnstileToken, clickMs, honeypotTriggered, orbitFailure);
       if (result?.success && result.passed) {
         console.log("[verify] Server accepted the challenge proof");
         if (result.status === "pending_review") {
@@ -795,6 +809,10 @@ function VerifyPage() {
 
       const mappedError = mapTurnstileError(result?.error, result?.retryAfterSeconds);
       const publicErrorKind = mapVerificationErrorCode(result?.error);
+      if (orbitFailure || publicErrorKind === "orbitFailed") {
+        fail("orbitFailed");
+        return;
+      }
       if (publicErrorKind === "turnstileRetry" || mappedError.kind === "turnstileRetry")
         return "retry";
       const serverAttempts = result?.attempts ?? attempts;
@@ -1486,6 +1504,7 @@ function Captcha({
     turnstileToken: string,
     clickMs: number,
     honeypotTriggered?: boolean,
+    orbitFailure?: boolean,
   ) => Promise<"retry" | void>;
   onTurnstileError?: (code: string) => void;
 }) {
@@ -1539,7 +1558,15 @@ function Captcha({
                 },
               );
             },
-            onFail: () => setRetryRequired(true),
+            onFail: (reason: string) => {
+              if (reason === "cancelled") {
+                setRetryRequired(true);
+                return;
+              }
+              if (done.current) return;
+              done.current = true;
+              void onSubmit("", Date.now() - startedAt.current, honeypotTriggered.current, true);
+            },
             onError: () => onTurnstileError?.("orbit_service_unavailable"),
             onHelp: () => setRetryRequired(true),
           });

@@ -11,6 +11,7 @@ export type PublicErrorKind =
   | "turnstileIdentityMismatch"
   | "turnstileExpired"
   | "turnstileRetry"
+  | "orbitFailed"
   | "bot"
   | "generic"
   | "authCancelled"
@@ -102,8 +103,13 @@ export function mapVerificationErrorCode(code: string | null | undefined): Publi
       return "serviceUnavailable";
     case "turnstile_unavailable":
       return "captchaUnavailable";
+    case "turnstile_expired":
+      return "turnstileExpired";
     case "turnstile_retry":
       return "turnstileRetry";
+    case "orbit_failed":
+    case "orbit_invalid":
+      return "orbitFailed";
     case "turnstile_invalid":
       return "turnstileInvalidRequest";
     case "invalid_or_expired_challenge":

@@ -307,6 +307,15 @@ test("callback request schema rejects passed=true and requires server-verifiable
     turnstileToken: "turnstile-response",
   };
   assert.equal(verificationCallbackBody.safeParse(proof).success, true);
+  assert.equal(
+    verificationCallbackBody.safeParse({
+      token: "staging-token",
+      challengeId: "a".repeat(48),
+      orbitFailure: true,
+    }).success,
+    true,
+  );
+  assert.equal(verificationCallbackBody.safeParse({ ...proof, orbitFailure: true }).success, false);
   assert.equal(verificationCallbackBody.safeParse({ ...proof, passed: true }).success, false);
   assert.equal(
     verificationCallbackBody.safeParse({ ...proof, ipAddress: "198.51.100.1" }).success,
@@ -570,6 +579,58 @@ test("invalid Turnstile attempts escalate across challenges and the third locks 
       }),
     );
     assert.equal(duplicate.locked, true);
+  } finally {
+    await client.close();
+  }
+});
+
+test("a definitive Orbit failure immediately locks the request and queues an unverified callback", async () => {
+  const { client, db } = await freshDb();
+  try {
+    const now = new Date();
+    const seed = await seedToken(db, {
+      now,
+      level: "high",
+      discordAvatar: "test-avatar",
+    });
+    const challenge = await challengeFor(db, seed.token, now);
+    const result = await submitVerificationChallenge(
+      db,
+      submitInput(seed, challenge.challenge, "", {
+        now,
+        turnstileToken: undefined,
+        orbitToken: undefined,
+        orbitFailure: true,
+        orbitEnabledOverride: true,
+      }),
+    );
+    assert.equal(result.success, true);
+    assert.equal(result.passed, false);
+    assert.equal(result.status, "bot_update_pending");
+    assert.equal(result.failureReason, "ORBIT_FAILED");
+    assert.equal(result.locked, true);
+    assert.equal(result.cooldownUntil, null);
+
+    const row = (
+      await db.select().from(schema.verifyTokens).where(eq(schema.verifyTokens.token, seed.token))
+    )[0];
+    const state = (
+      await db
+        .select()
+        .from(schema.verificationState)
+        .where(eq(schema.verificationState.userId, seed.discordId))
+    )[0];
+    const outbox = await db.select().from(schema.botCallbackOutbox);
+    assert.equal(row.used, true);
+    assert.equal(row.status, "bot_update_pending");
+    assert.equal(row.failureReason, "ORBIT_FAILED");
+    assert.ok(state?.lockedAt);
+    assert.equal(outbox.length, 1);
+    assert.equal(outbox[0].payload.passed, false);
+    assert.equal(outbox[0].payload.locked, true);
+
+    const retry = await issueVerificationChallenge(db, seed.token, new Date(now.getTime() + 1_000));
+    assert.deepEqual(retry, { success: false, error: "used" });
   } finally {
     await client.close();
   }
@@ -1207,6 +1268,7 @@ test("durable verification state survives token expiry, locks across new tokens,
       now: start,
       expiresInMs: 8 * 60 * 60 * 1000,
       discordId: snowflakeFrom(new Date(start.getTime() - 86_400_000)),
+      discordAvatar: "durable-state-avatar",
     });
     const firstChallenge = await challengeFor(db, first.token, start);
     const failedOnce = await submitVerificationChallenge(
@@ -1228,6 +1290,7 @@ test("durable verification state survives token expiry, locks across new tokens,
       referenceId: "AX-DURABLE02",
       userId: first.userId,
       discordId: first.discordId,
+      discordAvatar: "durable-state-avatar",
       now: start,
       expiresInMs: 8 * 60 * 60 * 1000,
     });
@@ -1261,6 +1324,7 @@ test("durable verification state survives token expiry, locks across new tokens,
       referenceId: "AX-DURABLE03",
       userId: first.userId,
       discordId: first.discordId,
+      discordAvatar: "durable-state-avatar",
       now: start,
       expiresInMs: 8 * 60 * 60 * 1000,
     });
@@ -1295,6 +1359,7 @@ test("durable verification state survives token expiry, locks across new tokens,
       referenceId: "AX-DURABLE04",
       userId: first.userId,
       discordId: first.discordId,
+      discordAvatar: "durable-state-avatar",
       now: start,
       expiresInMs: 8 * 60 * 60 * 1000,
     });

@@ -96,7 +96,7 @@ export const Route = createFileRoute("/api/callback")({
             import("@/lib/verification-submit.server"),
             import("@/lib/verification-policy.server"),
           ]);
-          const { token, challengeId, turnstileToken, orbitToken } = parsed.data;
+          const { token, challengeId, turnstileToken, orbitToken, orbitFailure } = parsed.data;
           const row = (
             await db.select().from(verifyTokens).where(eq(verifyTokens.token, token)).limit(1)
           )[0];
@@ -151,6 +151,7 @@ export const Route = createFileRoute("/api/callback")({
             challengeId,
             turnstileToken,
             orbitToken,
+            orbitFailure,
             discordId: parsed.data.discordId,
             discordTag: parsed.data.discordTag,
             discordAvatar: parsed.data.discordAvatar,

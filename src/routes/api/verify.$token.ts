@@ -85,6 +85,17 @@ export const Route = createFileRoute("/api/verify/$token")({
             });
           }
           if (row.status === "bot_update_pending") {
+            if (row.failureReason === "ORBIT_FAILED")
+              return Response.json({
+                valid: false,
+                reason: "orbit_failed",
+                attempts,
+                maxAttempts: policy.maxAttempts,
+                failureReason: row.failureReason,
+                referenceId: state?.lastReferenceId ?? row.referenceId,
+                caseCode: row.caseCode,
+                guildName: row.guildName,
+              });
             return Response.json({
               valid: true,
               pendingPassed: Boolean(row.completedAt),

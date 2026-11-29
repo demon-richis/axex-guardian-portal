@@ -22,6 +22,7 @@ export type ChallengeSubmission = {
   answer?: string | undefined;
   turnstileToken?: string | undefined;
   orbitToken?: string | undefined;
+  orbitFailure?: boolean | undefined;
   discordId?: string | undefined;
   discordTag?: string | undefined;
   discordAvatar?: string | null | undefined;
@@ -42,6 +43,7 @@ export type ChallengeSubmission = {
   riskSignals?: unknown;
   turnstileFetch?: typeof fetch | undefined;
   turnstileEnvironment?: NodeJS.ProcessEnv | undefined;
+  orbitEnabledOverride?: boolean | undefined;
   now?: Date | undefined;
 };
 
@@ -163,25 +165,31 @@ export async function submitVerificationChallenge(
   if (row.level === "high") {
     try {
       const orbit = await import("./orbit.server.ts");
-      orbitEnabled = orbit.orbitEnabled();
+      orbitEnabled = input.orbitEnabledOverride ?? orbit.orbitEnabled();
     } catch {
       orbitEnabled = false;
     }
   }
   if (row.level === "high" && orbitEnabled) {
-    if (!input.orbitToken || input.turnstileToken || !row.discordId) {
+    if (input.orbitFailure) {
+      if (input.orbitToken || input.turnstileToken || !row.discordId) {
+        return { success: false, error: "invalid_challenge_provider", httpStatus: 400 };
+      }
+      proofError = "orbit_failed";
+    } else if (!input.orbitToken || input.turnstileToken || !row.discordId) {
       return { success: false, error: "invalid_challenge_provider", httpStatus: 400 };
-    }
-    try {
-      const { verifyOrbitProof } = await import("./orbit.server.ts");
-      proofCorrect = await verifyOrbitProof(input.orbitToken, row.discordId, row.guildId);
-      if (!proofCorrect) proofError = "orbit_invalid";
-    } catch (error) {
-      console.error(
-        "[verification] Orbit proof verification unavailable:",
-        error instanceof Error ? error.message : "unknown error",
-      );
-      proofError = "turnstile_unavailable";
+    } else {
+      try {
+        const { verifyOrbitProof } = await import("./orbit.server.ts");
+        proofCorrect = await verifyOrbitProof(input.orbitToken, row.discordId, row.guildId);
+        if (!proofCorrect) proofError = "orbit_invalid";
+      } catch (error) {
+        console.error(
+          "[verification] Orbit proof verification unavailable:",
+          error instanceof Error ? error.message : "unknown error",
+        );
+        proofError = "orbit_unavailable";
+      }
     }
   } else {
     if (!input.turnstileToken || input.orbitToken) {
@@ -203,13 +211,18 @@ export async function submitVerificationChallenge(
     proofCorrect = turnstile.ok;
     if (!turnstile.ok) proofError = turnstile.error;
   }
-  if (proofError === "turnstile_unavailable" || proofError === "turnstile_retry") {
+  if (
+    proofError === "orbit_unavailable" ||
+    proofError === "turnstile_unavailable" ||
+    proofError === "turnstile_retry"
+  ) {
     return {
       success: false,
       error: proofError,
       httpStatus: proofError === "turnstile_retry" ? 409 : 503,
     };
   }
+  const orbitTerminal = proofError === "orbit_failed" || proofError === "orbit_invalid";
   const attempts = state.attempts + 1;
   const accountAgeDays = ageInDays(row.discordId, now);
   const clickMs = input.clickMs ?? null;
@@ -299,11 +312,16 @@ export async function submitVerificationChallenge(
   const accepted = finalPassed || reviewRequired;
   const locked =
     !accepted &&
-    (attempts >= policy.maxAttempts || vpnTerminal || honeypotTerminal || newAccountTerminal);
+    (attempts >= policy.maxAttempts ||
+      vpnTerminal ||
+      honeypotTerminal ||
+      newAccountTerminal ||
+      orbitTerminal);
   const terminal =
     accepted ||
     escalatedToHigh ||
     locked ||
+    orbitTerminal ||
     vpnTerminal ||
     honeypotTerminal ||
     newAccountTerminal ||
@@ -322,10 +340,13 @@ export async function submitVerificationChallenge(
         ? "VERIFIED"
         : reviewRequired
           ? "REVIEW_PENDING"
-          : "WRONG_ANSWER";
+          : orbitTerminal
+            ? "ORBIT_FAILED"
+            : "WRONG_ANSWER";
   const reason = reviewRequired
     ? "MANUAL_REVIEW_PENDING"
-    : (automaticReason ?? (finalPassed ? null : (input.failureReason ?? event)));
+    : (automaticReason ??
+      (finalPassed ? null : orbitTerminal ? "ORBIT_FAILED" : (input.failureReason ?? event)));
   const callbackStatus = terminal ? "bot_update_pending" : "failed";
   const claimId = randomUUID();
   const safeTag = input.discordTag ?? row.discordTag ?? row.discordUsername;

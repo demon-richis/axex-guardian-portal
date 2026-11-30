@@ -166,9 +166,15 @@ export async function submitVerificationChallenge(
     try {
       const orbit = await import("./orbit.server.ts");
       orbitEnabled = input.orbitEnabledOverride ?? orbit.orbitEnabled();
-    } catch {
+    } catch (error) {
+      const { logOrbitFailure } = await import("./orbit.server.ts");
+      logOrbitFailure("siteverify_config", row.caseCode, error);
       orbitEnabled = false;
+      proofError = "orbit_unavailable";
     }
+  }
+  if (proofError === "orbit_unavailable") {
+    return { success: false, error: proofError, httpStatus: 503 };
   }
   if (row.level === "high" && orbitEnabled) {
     if (input.orbitFailure) {
@@ -184,10 +190,8 @@ export async function submitVerificationChallenge(
         proofCorrect = await verifyOrbitProof(input.orbitToken, row.discordId, row.guildId);
         if (!proofCorrect) proofError = "orbit_invalid";
       } catch (error) {
-        console.error("[verification] Orbit proof verification unavailable", {
-          caseId: row.caseCode ?? "unknown",
-          error: error instanceof Error ? error.message : "unknown error",
-        });
+        const { logOrbitFailure } = await import("./orbit.server.ts");
+        logOrbitFailure("siteverify", row.caseCode, error);
         proofError = "orbit_unavailable";
       }
     }

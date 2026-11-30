@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { turnstileSiteKeyForLevel } from "@/lib/turnstile-site-key.server";
 import { createHash } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 const Body = z.object({ token: z.string().min(1).max(200) });
@@ -43,6 +44,22 @@ export const Route = createFileRoute("/api/challenge")({
           return Response.json({ success: false, error: "invalid_request" }, { status: 400 });
         }
         if (!verifySession(request, parsed.data.token)) return unauthorizedSessionResponse();
+        let caseId: string | null = null;
+        try {
+          const { verifyTokens } = await import("@/lib/db/schema");
+          const row = (
+            await db
+              .select({ caseCode: verifyTokens.caseCode })
+              .from(verifyTokens)
+              .where(eq(verifyTokens.token, parsed.data.token))
+              .limit(1)
+          )[0];
+          caseId = row?.caseCode ?? null;
+        } catch (error) {
+          console.error("[challenge] Could not load case identifier", {
+            error: error instanceof Error ? error.name : "unknown",
+          });
+        }
         const tokenFingerprint = createHash("sha256").update(parsed.data.token).digest("hex");
         let tokenLimit;
         try {
@@ -75,12 +92,13 @@ export const Route = createFileRoute("/api/challenge")({
             if (level === "high") {
               try {
                 const orbit = await import("@/lib/orbit.server");
-                if (orbit.orbitEnabled()) orbitBaseUrl = orbit.orbitPublicOrigin();
+                if (orbit.orbitEnabled()) {
+                  orbit.assertOrbitConfiguration();
+                  orbitBaseUrl = orbit.orbitPublicOrigin();
+                }
               } catch (error) {
-                console.error(
-                  "[challenge] Orbit is unavailable:",
-                  error instanceof Error ? error.message : "unknown error",
-                );
+                const { logOrbitFailure } = await import("@/lib/orbit.server");
+                logOrbitFailure("challenge_config", caseId, error);
                 return Response.json(
                   { success: false, error: "challenge_unavailable" },
                   { status: 503 },

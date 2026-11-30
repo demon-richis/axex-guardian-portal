@@ -7,6 +7,7 @@ import {
   verifySession,
 } from "../src/lib/session.server.ts";
 import { applySecurityHeaders, validateRuntimeEnvironment } from "../src/lib/security.ts";
+import { validateOrbitConfiguration } from "../src/lib/orbit.server.ts";
 
 const secret = process.env.SESSION_SECRET;
 process.env.SESSION_SECRET = "test-session-secret-with-at-least-32-bytes";
@@ -229,7 +230,7 @@ test("production startup validation requires a sufficiently strong session secre
   );
 });
 
-test("production requires valid Orbit origins and a site secret when Orbit is enabled", () => {
+test("Orbit configuration validates canonical URLs and requires the API site secret", () => {
   const env = {
     NODE_ENV: "production",
     SESSION_SECRET: "a".repeat(32),
@@ -251,16 +252,17 @@ test("production requires valid Orbit origins and a site secret when Orbit is en
     ORBIT_ENABLED: "true",
     ORBIT_PUBLIC_URL: "https://axex-orbit.onrender.com",
     ORBIT_API_URL: "https://axex-orbit.onrender.com",
-    ORBIT_SIGNING_SECRET: "o".repeat(32),
+    ORBIT_SITE_SECRET: "o".repeat(32),
   };
   assert.doesNotThrow(() => validateRuntimeEnvironment(env, true));
-  assert.throws(
-    () => validateRuntimeEnvironment({ ...env, ORBIT_PUBLIC_URL: "http://portal.test" }, true),
-    /ORBIT_PUBLIC_URL must be an HTTPS origin/,
+  assert.equal(validateOrbitConfiguration(env).valid, true);
+  assert.equal(
+    validateOrbitConfiguration({ ...env, ORBIT_SITE_SECRET: undefined }).code,
+    "env_missing:ORBIT_SITE_SECRET",
   );
-  assert.throws(
-    () => validateRuntimeEnvironment({ ...env, ORBIT_SIGNING_SECRET: undefined }, true),
-    /ORBIT_ENABLED=true requires ORBIT_PUBLIC_URL, ORBIT_API_URL, and ORBIT_SIGNING_SECRET/,
+  assert.equal(
+    validateOrbitConfiguration({ ...env, ORBIT_API_URL: "http://localhost:8787" }).code,
+    "env_invalid:ORBIT_API_URL",
   );
 });
 
@@ -287,58 +289,26 @@ test("security headers allow the configured public Orbit origin in the browser",
   assert.doesNotMatch(csp, /frame-src[^;]*orbit-internal\.example/);
 });
 
-test("production Orbit validation accepts current variables and requires them when enabled", () => {
+test("ORBIT_ENABLED accepts common true and false spellings", () => {
   const base = {
     NODE_ENV: "production",
-    SESSION_SECRET: "s".repeat(32),
-    TURNSTILE_SITE_KEY: "site-key",
-    TURNSTILE_SECRET_KEY: "secret-key",
-    DATABASE_URL: "postgresql://portal.test/db",
-    BOT_TO_PORTAL_KEY: "b".repeat(32),
-    PORTAL_TO_BOT_KEY: "p".repeat(32),
-    BOT_WEBHOOK_URL: "https://bot.test/callback",
-    DISCORD_CLIENT_ID: "client-id",
-    DISCORD_CLIENT_SECRET: "client-secret",
-    DISCORD_REDIRECT_URI: "https://portal.test/api/auth/callback",
-    CRON_SECRET: "c".repeat(32),
-    TRUSTED_PROXY_MODE: "vercel",
-    RATE_LIMIT_BACKEND: "neon",
-    INTELLIGENCE_URL: "https://intelligence.test",
-    INTELLIGENCE_API_KEY: "intelligence-key",
+    ORBIT_API_URL: "https://orbit-api.example",
+    ORBIT_SITE_SECRET: "o".repeat(32),
   };
-  assert.doesNotThrow(() =>
-    validateRuntimeEnvironment(
-      {
-        ...base,
-        ORBIT_ENABLED: "true",
-        ORBIT_PUBLIC_URL: "https://orbit.example",
-        ORBIT_API_URL: "https://orbit-api.example",
-        ORBIT_SIGNING_SECRET: "o".repeat(32),
-      },
-      true,
-    ),
-  );
-  assert.throws(
-    () =>
-      validateRuntimeEnvironment(
-        {
-          ...base,
-          ORBIT_ENABLED: "true",
-          ORBIT_API_URL: "https://orbit-api.example",
-          ORBIT_SIGNING_SECRET: "o".repeat(32),
-        },
-        true,
-      ),
-    /ORBIT_PUBLIC_URL, ORBIT_API_URL, and ORBIT_SIGNING_SECRET/,
-  );
-  assert.doesNotThrow(() =>
-    validateRuntimeEnvironment(
-      {
-        ...base,
-        ORBIT_ENABLED: "false",
-      },
-      true,
-    ),
+  for (const enabled of ["true", "1", "yes", " YES "]) {
+    assert.equal(validateOrbitConfiguration({ ...base, ORBIT_ENABLED: enabled }).enabled, true);
+    assert.equal(validateOrbitConfiguration({ ...base, ORBIT_ENABLED: enabled }).valid, true);
+  }
+  for (const disabled of ["false", "0", "no", ""]) {
+    assert.deepEqual(validateOrbitConfiguration({ ...base, ORBIT_ENABLED: disabled }), {
+      enabled: false,
+      valid: true,
+      issues: [],
+    });
+  }
+  assert.equal(
+    validateOrbitConfiguration({ ...base, ORBIT_ENABLED: "maybe" }).code,
+    "env_invalid:ORBIT_ENABLED",
   );
 });
 

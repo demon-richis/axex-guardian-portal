@@ -3,17 +3,23 @@ import { z } from "zod";
 function configuredOrbitOrigin(environment: NodeJS.ProcessEnv): string | null {
   const configuredUrl =
     environment["ORBIT_PUBLIC_URL"]?.trim() ||
-    environment["ORBIT_BASE_URL"]?.trim() ||
-    environment["ORBIT_API_URL"]?.trim();
+    environment["ORBIT_API_URL"]?.trim() ||
+    environment["ORBIT_BASE_URL"]?.trim();
   if (!configuredUrl) return null;
-  const url = new URL(configuredUrl);
+  const url = new URL(configuredUrl.replace(/\/+$/, ""));
+  const isLocalhost =
+    url.hostname === "localhost" ||
+    url.hostname.endsWith(".localhost") ||
+    url.hostname === "127.0.0.1" ||
+    url.hostname === "[::1]";
   if (
     url.username ||
     url.password ||
     url.pathname !== "/" ||
     url.search ||
     url.hash ||
-    (environment["NODE_ENV"] === "production" && url.protocol !== "https:")
+    !["http:", "https:"].includes(url.protocol) ||
+    (environment["NODE_ENV"] === "production" && (url.protocol !== "https:" || isLocalhost))
   ) {
     throw new Error("Orbit public URL must be an HTTPS origin in production");
   }
@@ -105,12 +111,6 @@ export function validateRuntimeEnvironment(
       TURNSTILE_SITE_KEY: z.string().min(1),
       TURNSTILE_INTERACTIVE_SITE_KEY: z.string().trim().min(1).optional(),
       TURNSTILE_SECRET_KEY: z.string().min(1),
-      ORBIT_ENABLED: z.enum(["true", "false"]).optional(),
-      ORBIT_PUBLIC_URL: z.string().url().optional(),
-      ORBIT_API_URL: z.string().url().optional(),
-      ORBIT_SIGNING_SECRET: z.string().min(32).optional(),
-      ORBIT_BASE_URL: z.string().url().optional(),
-      ORBIT_SITE_SECRET: z.string().min(32).optional(),
       BOT_WEBHOOK_URL: z.string().url(),
       BOT_TO_PORTAL_KEY: z.string().min(32).optional(),
       PORTAL_TO_BOT_KEY: z.string().min(32).optional(),
@@ -152,44 +152,11 @@ export function validateRuntimeEnvironment(
     INTELLIGENCE_URL: env["INTELLIGENCE_URL"],
     INTELLIGENCE_API_KEY: env["INTELLIGENCE_API_KEY"],
     TURNSTILE_INTERACTIVE_SITE_KEY: env["TURNSTILE_INTERACTIVE_SITE_KEY"]?.trim() || undefined,
-    ORBIT_ENABLED: env["ORBIT_ENABLED"]?.trim().toLowerCase() || undefined,
-    ORBIT_PUBLIC_URL: env["ORBIT_PUBLIC_URL"]?.trim() || undefined,
-    ORBIT_API_URL: env["ORBIT_API_URL"]?.trim() || undefined,
-    ORBIT_SIGNING_SECRET: env["ORBIT_SIGNING_SECRET"]?.trim() || undefined,
-    ORBIT_BASE_URL: env["ORBIT_BASE_URL"]?.trim() || undefined,
-    ORBIT_SITE_SECRET: env["ORBIT_SITE_SECRET"]?.trim() || undefined,
   });
   if (!result.success) {
     const details = result.error.issues
       .map((issue) => `${issue.path.join(".") || "environment"}: ${issue.message}`)
       .join("; ");
     throw new Error(`Invalid production environment: ${details}`);
-  }
-  const orbitEnabled = result.data.ORBIT_ENABLED === "true";
-  const orbitPublicUrl = result.data.ORBIT_PUBLIC_URL || result.data.ORBIT_BASE_URL;
-  const orbitApiUrl =
-    result.data.ORBIT_API_URL || result.data.ORBIT_BASE_URL || result.data.ORBIT_PUBLIC_URL;
-  const orbitSecret = result.data.ORBIT_SIGNING_SECRET || result.data.ORBIT_SITE_SECRET;
-  if (orbitEnabled && (!orbitPublicUrl || !orbitApiUrl || !orbitSecret)) {
-    throw new Error(
-      "ORBIT_ENABLED=true requires ORBIT_PUBLIC_URL, ORBIT_API_URL, and ORBIT_SIGNING_SECRET",
-    );
-  }
-  for (const [name, value] of [
-    ["ORBIT_PUBLIC_URL", orbitPublicUrl],
-    ["ORBIT_API_URL", orbitApiUrl],
-  ] as const) {
-    if (!value) continue;
-    const orbitUrl = new URL(value);
-    if (
-      orbitUrl.protocol !== "https:" ||
-      orbitUrl.username ||
-      orbitUrl.password ||
-      orbitUrl.pathname !== "/" ||
-      orbitUrl.search ||
-      orbitUrl.hash
-    ) {
-      throw new Error(`${name} must be an HTTPS origin without credentials, a path, or query`);
-    }
   }
 }

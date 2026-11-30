@@ -7,8 +7,5 @@ export function turnstileSiteKeyForLevel(
   const standardSiteKey = environment["TURNSTILE_SITE_KEY"]?.trim() ?? "";
   if (level !== "medium") return standardSiteKey;
 
-  return (
-    environment["TURNSTILE_INTERACTIVE_SITE_KEY"]?.trim() ||
-    standardSiteKey
-  );
+  return environment["TURNSTILE_INTERACTIVE_SITE_KEY"]?.trim() || standardSiteKey;
 }

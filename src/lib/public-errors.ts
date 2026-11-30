@@ -102,6 +102,7 @@ export function mapVerificationErrorCode(code: string | null | undefined): Publi
     case "error":
       return "serviceUnavailable";
     case "turnstile_unavailable":
+    case "orbit_unavailable":
       return "captchaUnavailable";
     case "turnstile_expired":
       return "turnstileExpired";

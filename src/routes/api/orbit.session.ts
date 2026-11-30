@@ -67,6 +67,11 @@ export const Route = createFileRoute("/api/orbit/session")({
         try {
           const orbit = await import("@/lib/orbit.server");
           if (!orbit.orbitEnabled()) {
+            orbit.logOrbitFailure(
+              "session",
+              row.caseCode,
+              new orbit.OrbitIntegrationError("orbit_disabled"),
+            );
             return Response.json(
               { success: false, error: "challenge_unavailable" },
               { status: 503 },
@@ -79,10 +84,8 @@ export const Route = createFileRoute("/api/orbit/session")({
             { headers: { "cache-control": "no-store" } },
           );
         } catch (error) {
-          console.error("[orbit/session] Could not create challenge session", {
-            caseId: row.caseCode ?? "unknown",
-            error: error instanceof Error ? error.message : "unknown error",
-          });
+          const { logOrbitFailure } = await import("@/lib/orbit.server");
+          logOrbitFailure("session", row.caseCode, error);
           return Response.json({ success: false, error: "challenge_unavailable" }, { status: 503 });
         }
       },

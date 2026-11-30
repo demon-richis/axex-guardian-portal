@@ -4,6 +4,7 @@
   "outputDirectory": "dist/client",
   "functions": {
     "api/index.mjs": {
+      "maxDuration": 180,
       "includeFiles": "api/dist-server/**"
     }
   },

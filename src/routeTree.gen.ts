@@ -18,6 +18,7 @@ import { Route as ApiCallbackRouteImport } from './routes/api/callback'
 import { Route as ApiChallengeRouteImport } from './routes/api/challenge'
 import { Route as ApiCheckIpRouteImport } from './routes/api/check-ip'
 import { Route as ApiFlagRouteImport } from './routes/api/flag'
+import { Route as ApiOrbitHealthRouteImport } from './routes/api/orbit-health'
 import { Route as ApiTelemetryRouteImport } from './routes/api/telemetry'
 import { Route as ApiAuditGuildIdRouteImport } from './routes/api/audit.$guildId'
 import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth.callback'
@@ -76,6 +77,11 @@ const ApiCheckIpRoute = ApiCheckIpRouteImport.update({
 const ApiFlagRoute = ApiFlagRouteImport.update({
   id: '/api/flag',
   path: '/api/flag',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOrbitHealthRoute = ApiOrbitHealthRouteImport.update({
+  id: '/api/orbit-health',
+  path: '/api/orbit-health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTelemetryRoute = ApiTelemetryRouteImport.update({
@@ -159,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/api/challenge': typeof ApiChallengeRoute
   '/api/check-ip': typeof ApiCheckIpRoute
   '/api/flag': typeof ApiFlagRoute
+  '/api/orbit-health': typeof ApiOrbitHealthRoute
   '/api/telemetry': typeof ApiTelemetryRoute
   '/api/audit/$guildId': typeof ApiAuditGuildIdRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/api/challenge': typeof ApiChallengeRoute
   '/api/check-ip': typeof ApiCheckIpRoute
   '/api/flag': typeof ApiFlagRoute
+  '/api/orbit-health': typeof ApiOrbitHealthRoute
   '/api/telemetry': typeof ApiTelemetryRoute
   '/api/audit/$guildId': typeof ApiAuditGuildIdRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
@@ -210,6 +218,7 @@ export interface FileRoutesById {
   '/api/challenge': typeof ApiChallengeRoute
   '/api/check-ip': typeof ApiCheckIpRoute
   '/api/flag': typeof ApiFlagRoute
+  '/api/orbit-health': typeof ApiOrbitHealthRoute
   '/api/telemetry': typeof ApiTelemetryRoute
   '/api/audit/$guildId': typeof ApiAuditGuildIdRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
     | '/api/challenge'
     | '/api/check-ip'
     | '/api/flag'
+    | '/api/orbit-health'
     | '/api/telemetry'
     | '/api/audit/$guildId'
     | '/api/auth/callback'
@@ -262,6 +272,7 @@ export interface FileRouteTypes {
     | '/api/challenge'
     | '/api/check-ip'
     | '/api/flag'
+    | '/api/orbit-health'
     | '/api/telemetry'
     | '/api/audit/$guildId'
     | '/api/auth/callback'
@@ -287,6 +298,7 @@ export interface FileRouteTypes {
     | '/api/challenge'
     | '/api/check-ip'
     | '/api/flag'
+    | '/api/orbit-health'
     | '/api/telemetry'
     | '/api/audit/$guildId'
     | '/api/auth/callback'
@@ -313,6 +325,7 @@ export interface RootRouteChildren {
   ApiChallengeRoute: typeof ApiChallengeRoute
   ApiCheckIpRoute: typeof ApiCheckIpRoute
   ApiFlagRoute: typeof ApiFlagRoute
+  ApiOrbitHealthRoute: typeof ApiOrbitHealthRoute
   ApiTelemetryRoute: typeof ApiTelemetryRoute
   ApiAuditGuildIdRoute: typeof ApiAuditGuildIdRoute
   ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
@@ -392,6 +405,13 @@ declare module '@tanstack/react-router' {
       path: '/api/flag'
       fullPath: '/api/flag'
       preLoaderRoute: typeof ApiFlagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/orbit-health': {
+      id: '/api/orbit-health'
+      path: '/api/orbit-health'
+      fullPath: '/api/orbit-health'
+      preLoaderRoute: typeof ApiOrbitHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/telemetry': {
@@ -505,6 +525,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChallengeRoute: ApiChallengeRoute,
   ApiCheckIpRoute: ApiCheckIpRoute,
   ApiFlagRoute: ApiFlagRoute,
+  ApiOrbitHealthRoute: ApiOrbitHealthRoute,
   ApiTelemetryRoute: ApiTelemetryRoute,
   ApiAuditGuildIdRoute: ApiAuditGuildIdRoute,
   ApiAuthCallbackRoute: ApiAuthCallbackRoute,

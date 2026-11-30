@@ -98,9 +98,9 @@ The container listens on `0.0.0.0:$PORT` and can run on any Docker-compatible ho
 - `INTELLIGENCE_API_KEY` — server-only account intelligence API key.
 - `VERIFICATION_POLICY_ENABLED=false` — set to `true` only after migration `0009` and later are applied; enables persisted bot-supplied policy, including `autoVerifyEnabled`.
 - `ORBIT_ENABLED=false` — enables AxexOrbit for High verification.
-- `ORBIT_PUBLIC_URL` — public browser-facing Orbit origin.
+- `ORBIT_PUBLIC_URL` — public browser-facing Orbit origin used by the widget and CSP.
 - `ORBIT_API_URL` — server-only Orbit API origin.
-- `ORBIT_SIGNING_SECRET` — server-only Orbit site secret; never use a `VITE_` prefix.
+- `ORBIT_SIGNING_SECRET` — server-only secret matching Orbit's `ORBIT_SITE_SECRET`; never use a `VITE_` prefix.
 
 After changing the deployment domain, update the Discord OAuth redirect URL in the Discord application as well as `DISCORD_REDIRECT_URI`.
 
@@ -124,7 +124,7 @@ Apply migrations and validate the production environment in staging before rollo
 
 ## Orbit (High level)
 
-Set `ORBIT_ENABLED=true`, `ORBIT_PUBLIC_URL`, `ORBIT_API_URL`, and `ORBIT_SIGNING_SECRET` in the Vercel project after deploying AxexOrbit. Use HTTPS origins in production and keep `ORBIT_SIGNING_SECRET` server-only.
+Set `ORBIT_ENABLED=true`, `ORBIT_PUBLIC_URL`, `ORBIT_API_URL`, and `ORBIT_SIGNING_SECRET` in the Vercel project after deploying AxexOrbit. Use HTTPS origins in production and keep `ORBIT_SIGNING_SECRET` server-only. Configure Orbit's `ALLOWED_ORIGINS` with the exact portal origin `https://axex-guardian-portal.vercel.app` so the widget frame can be embedded.
 
 Deploy AxexOrbit and configure its `ORBIT_SIGNING_KEY` and `ORBIT_SITE_SECRET` before enabling the portal integration. The portal creates Orbit sessions only through authenticated server routes and verifies proof tokens through `siteverify`; the browser receives only the constrained widget iframe URL.
 

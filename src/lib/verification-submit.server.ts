@@ -184,10 +184,10 @@ export async function submitVerificationChallenge(
         proofCorrect = await verifyOrbitProof(input.orbitToken, row.discordId, row.guildId);
         if (!proofCorrect) proofError = "orbit_invalid";
       } catch (error) {
-        console.error(
-          "[verification] Orbit proof verification unavailable:",
-          error instanceof Error ? error.message : "unknown error",
-        );
+        console.error("[verification] Orbit proof verification unavailable", {
+          caseId: row.caseCode ?? "unknown",
+          error: error instanceof Error ? error.message : "unknown error",
+        });
         proofError = "orbit_unavailable";
       }
     }

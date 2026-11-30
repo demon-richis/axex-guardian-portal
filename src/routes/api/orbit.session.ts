@@ -79,10 +79,10 @@ export const Route = createFileRoute("/api/orbit/session")({
             { headers: { "cache-control": "no-store" } },
           );
         } catch (error) {
-          console.error(
-            "[orbit/session] Could not create challenge session:",
-            error instanceof Error ? error.message : "unknown error",
-          );
+          console.error("[orbit/session] Could not create challenge session", {
+            caseId: row.caseCode ?? "unknown",
+            error: error instanceof Error ? error.message : "unknown error",
+          });
           return Response.json({ success: false, error: "challenge_unavailable" }, { status: 503 });
         }
       },

@@ -58,9 +58,16 @@ if (import.meta.env.SSR) {
   }
 
   if (process.env["ORBIT_ENABLED"]?.trim().toLowerCase() === "true") {
-    const missingOrbitConfig = ["ORBIT_PUBLIC_URL", "ORBIT_API_URL", "ORBIT_SIGNING_SECRET"].filter(
-      (name) => !process.env[name]?.trim(),
-    );
+    const orbitConfig = {
+      ORBIT_PUBLIC_URL:
+        process.env["ORBIT_PUBLIC_URL"]?.trim() || process.env["ORBIT_BASE_URL"]?.trim(),
+      ORBIT_API_URL: process.env["ORBIT_API_URL"]?.trim() || process.env["ORBIT_BASE_URL"]?.trim(),
+      ORBIT_SIGNING_SECRET:
+        process.env["ORBIT_SIGNING_SECRET"]?.trim() || process.env["ORBIT_SITE_SECRET"]?.trim(),
+    };
+    const missingOrbitConfig = Object.entries(orbitConfig)
+      .filter(([, value]) => !value)
+      .map(([name]) => name);
     if (missingOrbitConfig.length) {
       console.error(
         "[portal] SECURITY WARNING: AxexOrbit is enabled but required server configuration is incomplete; High verification will fail closed.",

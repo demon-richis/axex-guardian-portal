@@ -125,6 +125,29 @@ test("security headers cover pages and API responses", () => {
   assert.equal(api.headers.get("cache-control"), "no-store");
 });
 
+test("CSP allows the configured public Orbit widget origin", () => {
+  const originalPublicUrl = process.env["ORBIT_PUBLIC_URL"];
+  const originalApiUrl = process.env["ORBIT_API_URL"];
+  process.env["ORBIT_PUBLIC_URL"] = "https://axex-orbit.onrender.com";
+  process.env["ORBIT_API_URL"] = "https://orbit-private.example";
+  try {
+    const response = applySecurityHeaders(
+      request("https://portal.test/verify"),
+      new Response("page", { status: 200 }),
+      "test-nonce",
+    );
+    const csp = response.headers.get("content-security-policy") ?? "";
+    assert.match(csp, /script-src[^;]*https:\/\/axex-orbit\.onrender\.com/);
+    assert.match(csp, /frame-src[^;]*https:\/\/axex-orbit\.onrender\.com/);
+    assert.doesNotMatch(csp, /frame-src[^;]*orbit-private\.example/);
+  } finally {
+    if (originalPublicUrl === undefined) delete process.env["ORBIT_PUBLIC_URL"];
+    else process.env["ORBIT_PUBLIC_URL"] = originalPublicUrl;
+    if (originalApiUrl === undefined) delete process.env["ORBIT_API_URL"];
+    else process.env["ORBIT_API_URL"] = originalApiUrl;
+  }
+});
+
 test("production startup validation requires a sufficiently strong session secret", () => {
   assert.throws(
     () => validateRuntimeEnvironment({ NODE_ENV: "production", SESSION_SECRET: "too-short" }, true),
@@ -206,11 +229,45 @@ test("production startup validation requires a sufficiently strong session secre
   );
 });
 
+test("production requires valid Orbit origins and a site secret when Orbit is enabled", () => {
+  const env = {
+    NODE_ENV: "production",
+    SESSION_SECRET: "a".repeat(32),
+    TURNSTILE_SITE_KEY: "site-key",
+    TURNSTILE_INTERACTIVE_SITE_KEY: "interactive-site-key",
+    TURNSTILE_SECRET_KEY: "secret-key",
+    DATABASE_URL: "postgresql://portal.test/db",
+    BOT_TO_PORTAL_KEY: "b".repeat(32),
+    PORTAL_TO_BOT_KEY: "p".repeat(32),
+    BOT_WEBHOOK_URL: "https://bot.test/callback",
+    DISCORD_CLIENT_ID: "client-id",
+    DISCORD_CLIENT_SECRET: "client-secret",
+    DISCORD_REDIRECT_URI: "https://portal.test/api/auth/callback",
+    CRON_SECRET: "c".repeat(32),
+    TRUSTED_PROXY_MODE: "vercel",
+    RATE_LIMIT_BACKEND: "neon",
+    INTELLIGENCE_URL: "https://intelligence.test",
+    INTELLIGENCE_API_KEY: "intelligence-key",
+    ORBIT_ENABLED: "true",
+    ORBIT_PUBLIC_URL: "https://axex-orbit.onrender.com",
+    ORBIT_API_URL: "https://axex-orbit.onrender.com",
+    ORBIT_SIGNING_SECRET: "o".repeat(32),
+  };
+  assert.doesNotThrow(() => validateRuntimeEnvironment(env, true));
+  assert.throws(
+    () => validateRuntimeEnvironment({ ...env, ORBIT_PUBLIC_URL: "http://portal.test" }, true),
+    /ORBIT_PUBLIC_URL must be an HTTPS origin/,
+  );
+  assert.throws(
+    () => validateRuntimeEnvironment({ ...env, ORBIT_SIGNING_SECRET: undefined }, true),
+    /ORBIT_ENABLED=true requires ORBIT_PUBLIC_URL, ORBIT_API_URL, and ORBIT_SIGNING_SECRET/,
+  );
+});
+
 test.after(() => {
   if (secret === undefined) delete process.env.SESSION_SECRET;
   else process.env.SESSION_SECRET = secret;
 });
-
 
 test("security headers allow the configured public Orbit origin in the browser", () => {
   const response = applySecurityHeaders(

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createOrbitSession, orbitPublicOrigin, verifyOrbitProof } from "../src/lib/orbit.server.ts";
+import {
+  createOrbitSession,
+  orbitPublicOrigin,
+  verifyOrbitProof,
+} from "../src/lib/orbit.server.ts";
 import { riskSignalsFromIntelligence } from "../src/lib/intelligence-signals.server.ts";
 
 test("intelligence recommendations become explicit critical and escalating signals", () => {
@@ -20,47 +24,91 @@ test("intelligence recommendations become explicit critical and escalating signa
   assert.equal(signals.suspiciousUsername, true);
 });
 
-test("Orbit uses the private API origin server-side and the public origin for its iframe", async () => {
-  const originalApiUrl = process.env["ORBIT_API_URL"];
-  const originalPublicUrl = process.env["ORBIT_PUBLIC_URL"];
-  const originalSigningSecret = process.env["ORBIT_SIGNING_SECRET"];
+test("Orbit separates API and public origins and retries failed network requests", async () => {
+  const orbitEnvNames = [
+    "ORBIT_API_URL",
+    "ORBIT_BASE_URL",
+    "ORBIT_PUBLIC_URL",
+    "ORBIT_SIGNING_SECRET",
+    "ORBIT_SITE_SECRET",
+  ];
+  const originalEnv = new Map(orbitEnvNames.map((name) => [name, process.env[name]]));
   const originalFetch = globalThis.fetch;
   const calls = [];
   process.env["ORBIT_API_URL"] = "https://orbit-api.example";
   process.env["ORBIT_PUBLIC_URL"] = "https://orbit.example";
   process.env["ORBIT_SIGNING_SECRET"] = "server-secret";
+  delete process.env["ORBIT_BASE_URL"];
+  delete process.env["ORBIT_SITE_SECRET"];
   globalThis.fetch = async (input, init) => {
     calls.push({ input: String(input), init });
-    return Response.json(calls.length === 1 ? { session: "one-time-session" } : { success: true });
+    if (calls.length === 1) {
+      throw Object.assign(new TypeError("fetch failed"), {
+        cause: Object.assign(new Error("connection reset"), { code: "ECONNRESET" }),
+      });
+    }
+    return Response.json(calls.length === 2 ? { session: "one-time-session" } : { success: true });
   };
   try {
-    assert.equal(await createOrbitSession("user-1", "guild-1"), "one-time-session");
     assert.equal(orbitPublicOrigin(), "https://orbit.example");
+    assert.equal(await createOrbitSession("user-1", "guild-1"), "one-time-session");
     assert.equal(await verifyOrbitProof("proof-token", "user-1", "guild-1"), true);
     assert.deepEqual(
       calls.map(({ input }) => input),
-      ["https://orbit-api.example/v1/session", "https://orbit-api.example/v1/siteverify"],
+      [
+        "https://orbit-api.example/v1/session",
+        "https://orbit-api.example/v1/session",
+        "https://orbit-api.example/v1/siteverify",
+      ],
     );
     for (const { init } of calls) {
       assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-secret");
+      assert.ok(init.signal instanceof AbortSignal);
     }
-    assert.deepEqual(JSON.parse(calls[0].init.body), {
+    assert.deepEqual(JSON.parse(calls[1].init.body), {
       userId: "user-1",
       guildId: "guild-1",
       difficulty: "high",
     });
-    assert.deepEqual(JSON.parse(calls[1].init.body), {
+    assert.deepEqual(JSON.parse(calls[2].init.body), {
       token: "proof-token",
       userId: "user-1",
       guildId: "guild-1",
     });
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalApiUrl === undefined) delete process.env["ORBIT_API_URL"];
-    else process.env["ORBIT_API_URL"] = originalApiUrl;
-    if (originalPublicUrl === undefined) delete process.env["ORBIT_PUBLIC_URL"];
-    else process.env["ORBIT_PUBLIC_URL"] = originalPublicUrl;
-    if (originalSigningSecret === undefined) delete process.env["ORBIT_SIGNING_SECRET"];
-    else process.env["ORBIT_SIGNING_SECRET"] = originalSigningSecret;
+    for (const [name, value] of originalEnv) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
+test("Orbit retries server errors and reports the final HTTP reason", async () => {
+  const originalUrl = process.env["ORBIT_API_URL"];
+  const originalSecret = process.env["ORBIT_SIGNING_SECRET"];
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  process.env["ORBIT_API_URL"] = "https://orbit-api.example";
+  process.env["ORBIT_SIGNING_SECRET"] = "server-secret";
+  globalThis.fetch = async () => {
+    calls += 1;
+    return Response.json(
+      { ok: false, reason: calls === 1 ? "unavailable" : "unauthorized" },
+      { status: calls === 1 ? 503 : 401 },
+    );
+  };
+  try {
+    await assert.rejects(
+      createOrbitSession("user-1", "guild-1"),
+      /Orbit \/v1\/session request failed with HTTP 401 \(unauthorized\)/,
+    );
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalUrl === undefined) delete process.env["ORBIT_API_URL"];
+    else process.env["ORBIT_API_URL"] = originalUrl;
+    if (originalSecret === undefined) delete process.env["ORBIT_SIGNING_SECRET"];
+    else process.env["ORBIT_SIGNING_SECRET"] = originalSecret;
   }
 });

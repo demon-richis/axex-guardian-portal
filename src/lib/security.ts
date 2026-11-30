@@ -123,7 +123,9 @@ export function validateRuntimeEnvironment(
     })
     .superRefine((values, context) => {
       const hasDirectionalKeys = Boolean(values.BOT_TO_PORTAL_KEY && values.PORTAL_TO_BOT_KEY);
-      const hasValidLegacyKey = Boolean(values.AXEX_BOT_API_KEY && values.AXEX_BOT_API_KEY.length >= 32);
+      const hasValidLegacyKey = Boolean(
+        values.AXEX_BOT_API_KEY && values.AXEX_BOT_API_KEY.length >= 32,
+      );
       if (!hasDirectionalKeys && !hasValidLegacyKey) {
         context.addIssue({
           code: "custom",

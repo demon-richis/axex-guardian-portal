@@ -720,31 +720,30 @@ test("same-IP correlation ignores audit users older than 72 hours", async () => 
   }
 });
 
-test("accounts younger than seven days are flagged without failing or burning attempts", async () => {
+test("high-level tokens reject Turnstile-only proofs without consuming a failed attempt", async () => {
   const { client, db } = await freshDb();
   try {
     const now = new Date();
     const seed = await seedToken(db, {
       now,
       discordId: snowflakeFrom(new Date(now.getTime() - 6 * 86_400_000)),
+      level: "high",
     });
     const { challenge } = await challengeFor(db, seed.token, now);
     const result = await submitVerificationChallenge(
       db,
-      submitInput(seed, challenge, "unused", { now, honeypotTriggered: false }),
+      submitInput(seed, challenge, "unused", {
+        now,
+        turnstileToken: "turnstile-only-proof",
+        orbitEnabledOverride: true,
+      }),
     );
-    const [audit] = await db.select().from(schema.auditLogs);
-    const [outbox] = await db.select().from(schema.botCallbackOutbox);
-
-    assert.equal(result.passed, true);
-    assert.equal(result.attempts, 0);
-    assert.equal(result.locked, false);
-    assert.equal(audit.flagged, true);
-    assert.equal(audit.accountAgeDays, 6);
-    assert.equal(outbox.payload.passed, true);
-    assert.equal(outbox.payload.attempts, 0);
-    assert.equal(outbox.payload.botDetected, false);
-    assert.equal(outbox.payload.honeypotTriggered, false);
+    assert.equal(result.success, false);
+    assert.equal(result.error, "invalid_challenge_provider");
+    const [state] = await db.select().from(schema.verificationState);
+    assert.equal(state.attempts, 0);
+    assert.equal((await db.select().from(schema.auditLogs)).length, 0);
+    assert.equal((await db.select().from(schema.botCallbackOutbox)).length, 0);
   } finally {
     await client.close();
   }
@@ -1131,12 +1130,12 @@ test("fail-fail-pass resets durable state and permits a new token", async () => 
   const { client, db } = await freshDb();
   try {
     const start = new Date("2026-01-01T00:00:00.000Z");
-    const youngDiscordId = snowflakeFrom(start);
+    const stableDiscordId = snowflakeFrom(new Date(start.getTime() - 30 * 86_400_000));
     const first = await seedToken(db, {
       token: "reset-state-1",
       now: start,
       expiresInMs: 8 * 60 * 60 * 1000,
-      discordId: youngDiscordId,
+      discordId: stableDiscordId,
     });
     const firstChallenge = await challengeFor(db, first.token, start);
     const failedOnce = await submitVerificationChallenge(
@@ -1157,7 +1156,7 @@ test("fail-fail-pass resets durable state and permits a new token", async () => 
     const second = await seedToken(db, {
       token: "reset-state-2",
       userId: first.userId,
-      discordId: youngDiscordId,
+      discordId: stableDiscordId,
       now: secondTime,
       expiresInMs: 8 * 60 * 60 * 1000,
     });
@@ -1180,7 +1179,7 @@ test("fail-fail-pass resets durable state and permits a new token", async () => 
     const third = await seedToken(db, {
       token: "reset-state-3",
       userId: first.userId,
-      discordId: youngDiscordId,
+      discordId: stableDiscordId,
       now: passTime,
       expiresInMs: 8 * 60 * 60 * 1000,
     });
@@ -1207,7 +1206,7 @@ test("fail-fail-pass resets durable state and permits a new token", async () => 
     const fourth = await seedToken(db, {
       token: "reset-state-4",
       userId: first.userId,
-      discordId: youngDiscordId,
+      discordId: stableDiscordId,
       now: passTime,
     });
     const newChallenge = await issueVerificationChallenge(db, fourth.token, passTime);
@@ -1267,7 +1266,7 @@ test("durable verification state survives token expiry, locks across new tokens,
       token: "durable-state-1",
       now: start,
       expiresInMs: 8 * 60 * 60 * 1000,
-      discordId: snowflakeFrom(new Date(start.getTime() - 86_400_000)),
+      discordId: snowflakeFrom(new Date(start.getTime() - 30 * 86_400_000)),
       discordAvatar: "durable-state-avatar",
     });
     const firstChallenge = await challengeFor(db, first.token, start);

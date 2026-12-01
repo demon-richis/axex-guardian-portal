@@ -86,23 +86,21 @@ export function classifyVerificationLevel(input: {
 
   if (hardCritical) return "critical";
 
-  let detectedLevel: VerificationLevel = "low";
+  let detectedLevel: VerificationLevel = input.initialLevel === "auto" ? "low" : input.initialLevel;
   if (
-    (input.accountAgeDays <= 1 && defaultAvatar) ||
-    (vpn && input.accountAgeDays < 7) ||
+    input.accountAgeDays < input.newAccountDays ||
     riskSignals.flaggedUserAlt === true ||
     riskSignals.raidBurst === true
   ) {
     detectedLevel = "high";
   } else if (
-    input.accountAgeDays < input.newAccountDays ||
     defaultAvatar ||
     vpn ||
     riskSignals.sharedIp === true ||
     riskSignals.suspiciousUsername === true ||
     input.intelligenceRecommendation === "challenge"
   ) {
-    detectedLevel = "medium";
+    detectedLevel = maxVerificationLevel(detectedLevel, "medium");
   }
 
   const baseLevel = input.initialLevel === "auto" ? "low" : input.initialLevel;
@@ -123,7 +121,7 @@ export function classifyVerificationLevel(input: {
     input.allowAuto === true &&
     input.autoCandidate === true &&
     hasPositiveProfileSignal(input.profileSignals ?? {}) &&
-    input.accountAgeDays >= 1 &&
+    input.accountAgeDays >= Math.max(1, input.newAccountDays) &&
     !hasRedFlag &&
     !recommendationIsRedFlag &&
     levelRank[escalated] <= levelRank.medium

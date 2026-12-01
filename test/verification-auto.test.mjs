@@ -39,7 +39,7 @@ function snowflakeFrom(date) {
 }
 
 async function seedCandidate(db, now, overrides = {}) {
-  const discordId = snowflakeFrom(new Date(now.getTime() - 3 * 86_400_000));
+  const discordId = snowflakeFrom(new Date(now.getTime() - 8 * 86_400_000));
   const policy = {
     maxAttempts: 3,
     cooldownsSeconds: [180, 10_800],

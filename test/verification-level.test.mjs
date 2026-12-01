@@ -4,7 +4,7 @@ import { classifyVerificationLevel } from "../src/lib/verification-level.server.
 import { policyForVerificationLevel } from "../src/lib/verification-policy.server.ts";
 
 const base = {
-  initialLevel: "low",
+  initialLevel: "medium",
   accountAgeDays: 30,
   newAccountDays: 7,
   riskSignals: {},
@@ -22,32 +22,31 @@ test("hard risk signals always classify as critical", () => {
   }
 });
 
-test("high and medium conditions follow the portal level thresholds", () => {
+test("age under the configured threshold elevates to high; bot-assigned older accounts stay medium", () => {
   assert.equal(
     classifyVerificationLevel({
       ...base,
       accountAgeDays: 0,
-      riskSignals: { defaultAvatar: true },
     }),
     "high",
   );
   assert.equal(
     classifyVerificationLevel({
       ...base,
-      accountAgeDays: 1,
-      riskSignals: { defaultAvatar: true },
+      accountAgeDays: 6,
     }),
     "high",
   );
+  assert.equal(classifyVerificationLevel({ ...base, accountAgeDays: 7 }), "medium");
+  assert.equal(classifyVerificationLevel({ ...base, accountAgeDays: 30 }), "medium");
   assert.equal(
     classifyVerificationLevel({
       ...base,
-      accountAgeDays: 1.001,
+      accountAgeDays: 8,
       riskSignals: { defaultAvatar: true },
     }),
     "medium",
   );
-  assert.equal(classifyVerificationLevel({ ...base, accountAgeDays: 3 }), "medium");
   assert.equal(classifyVerificationLevel({ ...base, vpnDetected: true }), "medium");
   assert.equal(
     classifyVerificationLevel({ ...base, vpnDetected: true, accountAgeDays: 2 }),
@@ -59,7 +58,7 @@ test("high and medium conditions follow the portal level thresholds", () => {
 test("auto requires policy, candidate, positive signal, adult account age and no red flags", () => {
   const eligible = {
     ...base,
-    accountAgeDays: 2,
+    accountAgeDays: 8,
     allowAuto: true,
     autoCandidate: true,
     profileSignals: { avatarDecoration: true },
@@ -67,12 +66,13 @@ test("auto requires policy, candidate, positive signal, adult account age and no
   assert.equal(classifyVerificationLevel(eligible), "auto");
   assert.equal(classifyVerificationLevel({ ...eligible, allowAuto: false }), "medium");
   assert.equal(classifyVerificationLevel({ ...eligible, profileSignals: {} }), "medium");
-  assert.equal(classifyVerificationLevel({ ...eligible, accountAgeDays: 0 }), "medium");
+  assert.equal(classifyVerificationLevel({ ...eligible, accountAgeDays: 2 }), "high");
+  assert.equal(classifyVerificationLevel({ ...eligible, accountAgeDays: 0 }), "high");
   assert.equal(
     classifyVerificationLevel({ ...eligible, riskSignals: { flaggedUserAlt: true } }),
     "high",
   );
-  assert.equal(classifyVerificationLevel({ ...eligible, vpnDetected: true }), "high");
+  assert.equal(classifyVerificationLevel({ ...eligible, vpnDetected: true }), "medium");
   assert.equal(
     classifyVerificationLevel({ ...eligible, intelligenceRecommendation: "challenge" }),
     "medium",

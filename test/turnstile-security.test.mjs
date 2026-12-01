@@ -364,7 +364,6 @@ test("runtime validation rejects a PORTAL_HOSTNAME containing a scheme or path",
   );
 });
 
-
 test("medium verification falls back to the standard Turnstile site key when the interactive key is empty", () => {
   assert.equal(
     turnstileSiteKeyForLevel("medium", {

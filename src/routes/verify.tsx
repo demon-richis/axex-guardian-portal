@@ -229,6 +229,7 @@ async function telemetryEvent(token: string, event: string, detail?: string): Pr
 }
 
 const VERIFICATION_REQUEST_TIMEOUT_MS = 25_000;
+const ORBIT_SERVER_REQUEST_TIMEOUT_MS = 125_000;
 const TURNSTILE_SCRIPT_SRC =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
@@ -733,24 +734,28 @@ function VerifyPage() {
       }
       const u = info?.discordUser;
       if (!challenge?.challengeId) return null;
-      const response = await fetchVerification("/api/callback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token,
-          challengeId: challenge.challengeId,
-          ...(orbitFailure
-            ? { orbitFailure: true }
-            : challenge.mode === "orbit"
-              ? { orbitToken: turnstileToken }
-              : { turnstileToken }),
-          discordId: u?.id,
-          discordTag: u?.username,
-          discordAvatar: u?.avatar,
-          clickMs,
-          honeypotTriggered,
-        }),
-      }).catch((requestError: unknown) => {
+      const response = await fetchVerification(
+        "/api/callback",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token,
+            challengeId: challenge.challengeId,
+            ...(orbitFailure
+              ? { orbitFailure: true }
+              : challenge.mode === "orbit"
+                ? { orbitToken: turnstileToken }
+                : { turnstileToken }),
+            discordId: u?.id,
+            discordTag: u?.username,
+            discordAvatar: u?.avatar,
+            clickMs,
+            honeypotTriggered,
+          }),
+        },
+        challenge.mode === "orbit" || orbitFailure ? ORBIT_SERVER_REQUEST_TIMEOUT_MS : undefined,
+      ).catch((requestError: unknown) => {
         console.error("[verify] Callback request failed:", requestError);
         return null;
       });
@@ -1531,12 +1536,16 @@ function Captcha({
           orbitWidgetRef.current = orbit.render(widgetRef.current, {
             theme: "auto",
             getSession: async () => {
-              const response = await fetchVerification("/api/orbit/session", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ token }),
-                cache: "no-store",
-              });
+              const response = await fetchVerification(
+                "/api/orbit/session",
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ token }),
+                  cache: "no-store",
+                },
+                ORBIT_SERVER_REQUEST_TIMEOUT_MS,
+              );
               const result = (await response.json().catch(() => null)) as {
                 success?: boolean;
                 session?: string;

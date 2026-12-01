@@ -3,6 +3,7 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 
 import { renderErrorPage } from "./lib/error-page";
 import { applySecurityHeaders, validateRuntimeEnvironment } from "./lib/security";
+import { validateOrbitConfiguration } from "./lib/orbit-config";
 
 if (import.meta.env.SSR) {
   validateRuntimeEnvironment();
@@ -57,15 +58,13 @@ if (import.meta.env.SSR) {
       console.warn(`[portal] ${name} is not configured; related functionality may be unavailable`);
   }
 
-  if (process.env["ORBIT_ENABLED"]?.trim().toLowerCase() === "true") {
-    const missingOrbitConfig = ["ORBIT_PUBLIC_URL", "ORBIT_API_URL", "ORBIT_SIGNING_SECRET"].filter(
-      (name) => !process.env[name]?.trim(),
-    );
-    if (missingOrbitConfig.length) {
-      console.error(
-        "[portal] SECURITY WARNING: AxexOrbit is enabled but required server configuration is incomplete; High verification will fail closed.",
-      );
-    }
+  const orbitConfig = validateOrbitConfiguration();
+  if (!orbitConfig.valid) {
+    console.error("[orbit] configuration_invalid", { codes: orbitConfig.issues });
+  } else if (!orbitConfig.enabled) {
+    console.warn("[orbit] configuration_disabled", {
+      code: process.env["ORBIT_ENABLED"]?.trim() ? "orbit_disabled" : "env_missing:ORBIT_ENABLED",
+    });
   }
 }
 

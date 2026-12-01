@@ -67,6 +67,7 @@ export function mapTurnstileError(
       };
     case "verification_unavailable":
     case "turnstile_unavailable":
+    case "orbit_unavailable":
       return {
         kind: "captchaUnavailable",
         title: TURNSTILE_ERROR_TEXT.captchaUnavailable[0],

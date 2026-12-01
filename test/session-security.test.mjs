@@ -7,6 +7,7 @@ import {
   verifySession,
 } from "../src/lib/session.server.ts";
 import { applySecurityHeaders, validateRuntimeEnvironment } from "../src/lib/security.ts";
+import { validateOrbitConfiguration } from "../src/lib/orbit.server.ts";
 
 const secret = process.env.SESSION_SECRET;
 process.env.SESSION_SECRET = "test-session-secret-with-at-least-32-bytes";
@@ -125,6 +126,29 @@ test("security headers cover pages and API responses", () => {
   assert.equal(api.headers.get("cache-control"), "no-store");
 });
 
+test("CSP allows the configured public Orbit widget origin", () => {
+  const originalPublicUrl = process.env["ORBIT_PUBLIC_URL"];
+  const originalApiUrl = process.env["ORBIT_API_URL"];
+  process.env["ORBIT_PUBLIC_URL"] = "https://axex-orbit.onrender.com";
+  process.env["ORBIT_API_URL"] = "https://orbit-private.example";
+  try {
+    const response = applySecurityHeaders(
+      request("https://portal.test/verify"),
+      new Response("page", { status: 200 }),
+      "test-nonce",
+    );
+    const csp = response.headers.get("content-security-policy") ?? "";
+    assert.match(csp, /script-src[^;]*https:\/\/axex-orbit\.onrender\.com/);
+    assert.match(csp, /frame-src[^;]*https:\/\/axex-orbit\.onrender\.com/);
+    assert.doesNotMatch(csp, /frame-src[^;]*orbit-private\.example/);
+  } finally {
+    if (originalPublicUrl === undefined) delete process.env["ORBIT_PUBLIC_URL"];
+    else process.env["ORBIT_PUBLIC_URL"] = originalPublicUrl;
+    if (originalApiUrl === undefined) delete process.env["ORBIT_API_URL"];
+    else process.env["ORBIT_API_URL"] = originalApiUrl;
+  }
+});
+
 test("production startup validation requires a sufficiently strong session secret", () => {
   assert.throws(
     () => validateRuntimeEnvironment({ NODE_ENV: "production", SESSION_SECRET: "too-short" }, true),
@@ -206,11 +230,46 @@ test("production startup validation requires a sufficiently strong session secre
   );
 });
 
+test("Orbit configuration validates canonical URLs and requires the API site secret", () => {
+  const env = {
+    NODE_ENV: "production",
+    SESSION_SECRET: "a".repeat(32),
+    TURNSTILE_SITE_KEY: "site-key",
+    TURNSTILE_INTERACTIVE_SITE_KEY: "interactive-site-key",
+    TURNSTILE_SECRET_KEY: "secret-key",
+    DATABASE_URL: "postgresql://portal.test/db",
+    BOT_TO_PORTAL_KEY: "b".repeat(32),
+    PORTAL_TO_BOT_KEY: "p".repeat(32),
+    BOT_WEBHOOK_URL: "https://bot.test/callback",
+    DISCORD_CLIENT_ID: "client-id",
+    DISCORD_CLIENT_SECRET: "client-secret",
+    DISCORD_REDIRECT_URI: "https://portal.test/api/auth/callback",
+    CRON_SECRET: "c".repeat(32),
+    TRUSTED_PROXY_MODE: "vercel",
+    RATE_LIMIT_BACKEND: "neon",
+    INTELLIGENCE_URL: "https://intelligence.test",
+    INTELLIGENCE_API_KEY: "intelligence-key",
+    ORBIT_ENABLED: "true",
+    ORBIT_PUBLIC_URL: "https://axex-orbit.onrender.com",
+    ORBIT_API_URL: "https://axex-orbit.onrender.com",
+    ORBIT_SITE_SECRET: "o".repeat(32),
+  };
+  assert.doesNotThrow(() => validateRuntimeEnvironment(env, true));
+  assert.equal(validateOrbitConfiguration(env).valid, true);
+  assert.equal(
+    validateOrbitConfiguration({ ...env, ORBIT_SITE_SECRET: undefined }).code,
+    "env_missing:ORBIT_SITE_SECRET",
+  );
+  assert.equal(
+    validateOrbitConfiguration({ ...env, ORBIT_API_URL: "http://localhost:8787" }).code,
+    "env_invalid:ORBIT_API_URL",
+  );
+});
+
 test.after(() => {
   if (secret === undefined) delete process.env.SESSION_SECRET;
   else process.env.SESSION_SECRET = secret;
 });
-
 
 test("security headers allow the configured public Orbit origin in the browser", () => {
   const response = applySecurityHeaders(
@@ -230,58 +289,26 @@ test("security headers allow the configured public Orbit origin in the browser",
   assert.doesNotMatch(csp, /frame-src[^;]*orbit-internal\.example/);
 });
 
-test("production Orbit validation accepts current variables and requires them when enabled", () => {
+test("ORBIT_ENABLED accepts common true and false spellings", () => {
   const base = {
     NODE_ENV: "production",
-    SESSION_SECRET: "s".repeat(32),
-    TURNSTILE_SITE_KEY: "site-key",
-    TURNSTILE_SECRET_KEY: "secret-key",
-    DATABASE_URL: "postgresql://portal.test/db",
-    BOT_TO_PORTAL_KEY: "b".repeat(32),
-    PORTAL_TO_BOT_KEY: "p".repeat(32),
-    BOT_WEBHOOK_URL: "https://bot.test/callback",
-    DISCORD_CLIENT_ID: "client-id",
-    DISCORD_CLIENT_SECRET: "client-secret",
-    DISCORD_REDIRECT_URI: "https://portal.test/api/auth/callback",
-    CRON_SECRET: "c".repeat(32),
-    TRUSTED_PROXY_MODE: "vercel",
-    RATE_LIMIT_BACKEND: "neon",
-    INTELLIGENCE_URL: "https://intelligence.test",
-    INTELLIGENCE_API_KEY: "intelligence-key",
+    ORBIT_API_URL: "https://orbit-api.example",
+    ORBIT_SITE_SECRET: "o".repeat(32),
   };
-  assert.doesNotThrow(() =>
-    validateRuntimeEnvironment(
-      {
-        ...base,
-        ORBIT_ENABLED: "true",
-        ORBIT_PUBLIC_URL: "https://orbit.example",
-        ORBIT_API_URL: "https://orbit-api.example",
-        ORBIT_SIGNING_SECRET: "o".repeat(32),
-      },
-      true,
-    ),
-  );
-  assert.throws(
-    () =>
-      validateRuntimeEnvironment(
-        {
-          ...base,
-          ORBIT_ENABLED: "true",
-          ORBIT_API_URL: "https://orbit-api.example",
-          ORBIT_SIGNING_SECRET: "o".repeat(32),
-        },
-        true,
-      ),
-    /ORBIT_PUBLIC_URL, ORBIT_API_URL, and ORBIT_SIGNING_SECRET/,
-  );
-  assert.doesNotThrow(() =>
-    validateRuntimeEnvironment(
-      {
-        ...base,
-        ORBIT_ENABLED: "false",
-      },
-      true,
-    ),
+  for (const enabled of ["true", "1", "yes", " YES "]) {
+    assert.equal(validateOrbitConfiguration({ ...base, ORBIT_ENABLED: enabled }).enabled, true);
+    assert.equal(validateOrbitConfiguration({ ...base, ORBIT_ENABLED: enabled }).valid, true);
+  }
+  for (const disabled of ["false", "0", "no", ""]) {
+    assert.deepEqual(validateOrbitConfiguration({ ...base, ORBIT_ENABLED: disabled }), {
+      enabled: false,
+      valid: true,
+      issues: [],
+    });
+  }
+  assert.equal(
+    validateOrbitConfiguration({ ...base, ORBIT_ENABLED: "maybe" }).code,
+    "env_invalid:ORBIT_ENABLED",
   );
 });
 

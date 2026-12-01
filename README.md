@@ -98,9 +98,10 @@ The container listens on `0.0.0.0:$PORT` and can run on any Docker-compatible ho
 - `INTELLIGENCE_API_KEY` — server-only account intelligence API key.
 - `VERIFICATION_POLICY_ENABLED=false` — set to `true` only after migration `0009` and later are applied; enables persisted bot-supplied policy, including `autoVerifyEnabled`.
 - `ORBIT_ENABLED=false` — enables AxexOrbit for High verification.
-- `ORBIT_PUBLIC_URL` — public browser-facing Orbit origin.
-- `ORBIT_API_URL` — server-only Orbit API origin.
-- `ORBIT_SIGNING_SECRET` — server-only Orbit site secret; never use a `VITE_` prefix.
+- `ORBIT_API_URL` — server-to-server Orbit origin; required when Orbit is enabled. Legacy `ORBIT_BASE_URL` is accepted as a fallback.
+- `ORBIT_PUBLIC_URL` — public browser-facing Orbit origin used by the widget and CSP; defaults to `ORBIT_API_URL`.
+- `ORBIT_SITE_SECRET` — server-only Bearer secret matching AxexOrbit's `ORBIT_SITE_SECRET`; required when enabled and never use a `VITE_` prefix.
+- `ORBIT_SIGNING_SECRET` — reserved for portal-side signing and never sent to Orbit as API authentication.
 
 After changing the deployment domain, update the Discord OAuth redirect URL in the Discord application as well as `DISCORD_REDIRECT_URI`.
 
@@ -124,7 +125,7 @@ Apply migrations and validate the production environment in staging before rollo
 
 ## Orbit (High level)
 
-Set `ORBIT_ENABLED=true`, `ORBIT_PUBLIC_URL`, `ORBIT_API_URL`, and `ORBIT_SIGNING_SECRET` in the Vercel project after deploying AxexOrbit. Use HTTPS origins in production and keep `ORBIT_SIGNING_SECRET` server-only.
+Set `ORBIT_ENABLED=true`, `ORBIT_API_URL`, and `ORBIT_SITE_SECRET` in the Vercel project after deploying AxexOrbit; `ORBIT_PUBLIC_URL` may be set separately if the browser-facing origin differs. Use HTTPS origins in production and set Orbit's `ALLOWED_ORIGINS` to include the exact portal origin `https://axex-guardian-portal.vercel.app` so the widget frame can be embedded. `ORBIT_SITE_SECRET` must match exactly on Vercel and Render. The portal exposes a protected `GET /api/orbit-health` diagnostic using the `CRON_SECRET` Bearer token.
 
 Deploy AxexOrbit and configure its `ORBIT_SIGNING_KEY` and `ORBIT_SITE_SECRET` before enabling the portal integration. The portal creates Orbit sessions only through authenticated server routes and verifies proof tokens through `siteverify`; the browser receives only the constrained widget iframe URL.
 
@@ -134,6 +135,7 @@ Deploy AxexOrbit and configure its `ORBIT_SIGNING_KEY` and `ORBIT_SITE_SECRET` b
 - Orbit unreachable with `networkFailMode=open_flag`: verification may pass with an Orbit outage flag/reason.
 - Orbit proof failures count as normal failed attempts and follow configured cooldown/lockout policy.
 - Each solved Orbit token is replay-protected and is bound to one verification identity and guild.
+
 ## Legal pages
 
 The legal pages are available at `[PORTAL URL]/terms` and `[PORTAL URL]/privacy`.

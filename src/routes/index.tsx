@@ -1,13 +1,57 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-function AxexMark() {
+function AxexBrand() {
   return (
-    <svg viewBox="0 0 40 40" aria-hidden="true" className="h-9 w-9 text-[var(--green)]">
-      <path d="M4 31 20 4l16 27h-7L20 15 11 31H4Z" fill="currentColor" />
-      <path d="m14 31 6-10 6 10h-5l-1-2-1 2h-5Z" fill="currentColor" opacity=".55" />
+    <a href="/" className="legacy-brand" aria-label="Axex home">
+      <span className="legacy-brand-mark">A</span>
+      <span>AXEX</span>
+    </a>
+  );
+}
+
+function ShieldIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3 19 6v5c0 4.2-2.6 7.7-7 10-4.4-2.3-7-5.8-7-10V6l7-3Z" />
+      <path d="m9 12 2 2 4-4" />
     </svg>
   );
 }
+
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="5" y="10" width="14" height="11" rx="2" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
+function DiscordIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="legacy-discord-icon">
+      <path
+        fill="currentColor"
+        d="M19.54 5.16A16.4 16.4 0 0 0 15.5 4l-.49 1a14.8 14.8 0 0 0-6.02 0L8.5 4c-1.4.22-2.75.6-4.04 1.16C1.9 9.35 1.2 13.38 1.55 17.35a16.5 16.5 0 0 0 4.97 2.5l1.2-1.64c-.66-.24-1.3-.54-1.9-.9l.46-.35c3.67 1.72 7.9 1.72 11.57 0l.47.35c-.61.36-1.25.66-1.91.9l1.2 1.64a16.5 16.5 0 0 0 4.98-2.5c.4-4.6-.7-8.59-3.05-12.19ZM8.53 15.13c-1.1 0-2-.99-2-2.2s.88-2.2 2-2.2 2 .99 2 2.2-.9 2.2-2 2.2Zm6.94 0c-1.1 0-2-.99-2-2.2s.88-2.2 2-2.2 2 .99 2 2.2-.9 2.2-2 2.2Z"
+      />
+    </svg>
+  );
+}
+
+function SupportIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 8v4l2.5 1.5M8 12h.01M16 12h.01" />
+    </svg>
+  );
+}
+
+const steps = [
+  "Open the server you joined",
+  "Press Verify in the verification channel",
+  "Follow the secure link back to this portal",
+];
 
 export const Route = createFileRoute("/")({
   component: GuardianPortalHome,
@@ -31,54 +75,68 @@ export const Route = createFileRoute("/")({
 
 function GuardianPortalHome() {
   return (
-    <main className="flex min-h-screen flex-col bg-background">
-      <header className="border-b border-[var(--border)]">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
-          <a href="/" className="flex items-center gap-3 text-sm font-bold tracking-[0.2em]">
-            <AxexMark />
-            <span>AXEX</span>
-          </a>
-          <span className="rounded-full border border-[var(--border)] bg-[var(--red-soft)] px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[var(--red-text)]">
-            Guardian Portal
-          </span>
-        </div>
-      </header>
+    <main className="legacy-portal">
+      <div className="legacy-page">
+        <header className="legacy-header">
+          <AxexBrand />
+        </header>
 
-      <section className="flex flex-1 items-center px-6 py-20">
-        <div className="mx-auto w-full max-w-2xl">
-          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--green-text)]">
-            Secure community verification
-          </p>
-          <h1 className="max-w-xl text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
-            Guardian Portal
-          </h1>
-          <p className="mt-6 max-w-xl text-base leading-8 text-muted-foreground sm:text-lg">
-            The Axex Guardian Portal helps Discord communities verify members before they enter. It
-            works with Axex security checks to reduce abuse, protect your community, and keep
-            verification simple for real users.
-          </p>
-          <div className="mt-9 flex items-center gap-4 text-sm">
-            <span className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--green-soft)] px-4 py-2.5 font-semibold text-[var(--green-text)]">
-              <span className="h-2 w-2 rounded-full bg-[var(--green)]" aria-hidden="true" />
-              Axex protection active
-            </span>
+        <section className="legacy-card" aria-labelledby="portal-title">
+          <div className="legacy-card-accent" />
+          <div className="legacy-card-content">
+            <div className="legacy-shield" aria-hidden="true">
+              <ShieldIcon />
+            </div>
+            <h1 id="portal-title">Verify from Discord</h1>
+            <p className="legacy-intro">
+              This is the verification portal for servers protected by Axex. You need your personal
+              verification link to continue.
+            </p>
+
+            <ol className="legacy-steps">
+              {steps.map((step, index) => (
+                <li key={step}>
+                  <span className="legacy-step-number">{index + 1}</span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+
+            <div className="legacy-notice">
+              <LockIcon />
+              <span>Verification links are personal. Do not share yours with anyone.</span>
+            </div>
+
+            <div className="legacy-actions">
+              <a className="legacy-button legacy-button-primary" href="https://discord.com/app">
+                <DiscordIcon />
+                <span>Open Discord</span>
+              </a>
+              <a className="legacy-button legacy-button-secondary" href="/support">
+                <SupportIcon />
+                <span>Having trouble?</span>
+              </a>
+            </div>
+
+            <nav className="legacy-legal" aria-label="Legal">
+              <a href="/terms">Terms</a>
+              <a href="/privacy">Privacy</a>
+              <a href="/support">Support</a>
+            </nav>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <footer className="border-t border-[var(--border)]">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-6 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} Axex</span>
-          <nav aria-label="Legal" className="flex gap-5">
-            <a className="hover:text-foreground" href="/privacy">
-              Privacy
-            </a>
-            <a className="hover:text-foreground" href="/terms">
-              Terms
-            </a>
-          </nav>
-        </div>
-      </footer>
+        <footer className="legacy-footer">
+          <p>Secured by Axex&nbsp; • &nbsp;Your IP is checked privately</p>
+          <p>
+            Running a server?{" "}
+            <a href="https://discord.com/oauth2/authorize?client_id=1453399273550123050&scope=bot%20applications.commands&permissions=8">
+              Add Axex
+            </a>{" "}
+            • Not affiliated with Discord Inc.
+          </p>
+        </footer>
+      </div>
     </main>
   );
 }

@@ -78,12 +78,21 @@ function GuardianPortalHome() {
     <main className="legacy-portal">
       <div className="legacy-page">
         <header className="legacy-header">
-          <AxexBrand />
+          <div className="legacy-header-inner">
+            <AxexBrand />
+            <span className="legacy-header-status">
+              <span className="legacy-status-dot" aria-hidden="true" />
+              Private verification
+            </span>
+          </div>
         </header>
 
         <section className="legacy-card" aria-labelledby="portal-title">
           <div className="legacy-card-accent" />
           <div className="legacy-card-content">
+            <p className="legacy-eyebrow">
+              <span aria-hidden="true">◆</span> Secure access
+            </p>
             <div className="legacy-shield" aria-hidden="true">
               <ShieldIcon />
             </div>
@@ -93,11 +102,12 @@ function GuardianPortalHome() {
               verification link to continue.
             </p>
 
+            <div className="legacy-section-label">How to verify</div>
             <ol className="legacy-steps">
               {steps.map((step, index) => (
                 <li key={step}>
                   <span className="legacy-step-number">{index + 1}</span>
-                  <span>{step}</span>
+                  <span className="legacy-step-copy">{step}</span>
                 </li>
               ))}
             </ol>
@@ -111,12 +121,18 @@ function GuardianPortalHome() {
               <a className="legacy-button legacy-button-primary" href="https://discord.com/app">
                 <DiscordIcon />
                 <span>Open Discord</span>
+                <span className="legacy-button-arrow" aria-hidden="true">
+                  ↗
+                </span>
               </a>
               <a className="legacy-button legacy-button-secondary" href="/support">
                 <SupportIcon />
-                <span>Having trouble?</span>
+                <span>Need help?</span>
               </a>
             </div>
+            <p className="legacy-action-hint">
+              Verification is completed in Discord. This page only guides you back safely.
+            </p>
 
             <nav className="legacy-legal" aria-label="Legal">
               <a href="/terms">Terms</a>

@@ -338,7 +338,7 @@
   width: 4.25rem;
   margin: 0 auto 1.35rem;
   place-items: center;
-  border: 1px solid rgba(255, 178, 28, 0.28);
+  border: 1px solid rgba(255, 178, 28, 0.3);
   border-radius: 999px;
   background: rgba(84, 34, 6, 0.42);
   color: var(--legacy-amber);

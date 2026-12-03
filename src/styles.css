@@ -243,17 +243,25 @@
 
 /* Legacy Guardian Portal landing page palette and layout */
 .legacy-portal {
-  --legacy-bg: #080808;
-  --legacy-card: #141414;
-  --legacy-row: #0e0e0e;
-  --legacy-border: #2b2b2b;
-  --legacy-border-soft: #242424;
+  --legacy-bg: #0d0304;
+  --legacy-card: #18080a;
+  --legacy-row: #210b0e;
+  --legacy-border: #40141b;
+  --legacy-border-soft: #321116;
+  --legacy-red: #c91f28;
+  --legacy-red-deep: #74131a;
   --legacy-amber: #ffb21c;
-  --legacy-amber-deep: #9d6900;
+  --legacy-olive: #587b08;
+  --legacy-gradient: linear-gradient(
+    100deg,
+    var(--legacy-red) 0%,
+    var(--legacy-amber) 52%,
+    var(--legacy-olive) 100%
+  );
   --legacy-amber-soft: rgba(255, 178, 28, 0.1);
-  --legacy-text: #f1f1f1;
-  --legacy-copy: #b7b7b7;
-  --legacy-muted: #777;
+  --legacy-text: #f0e9e9;
+  --legacy-copy: #b8a9aa;
+  --legacy-muted: #746567;
   min-height: 100vh;
   background: var(--legacy-bg);
   color: var(--legacy-text);
@@ -294,8 +302,8 @@
   width: 2rem;
   place-items: center;
   border-radius: 0.65rem;
-  background: var(--legacy-amber);
-  color: #17110a;
+  background: var(--legacy-gradient);
+  color: #1a090a;
   font-size: 1.05rem;
   font-weight: 900;
   letter-spacing: 0;
@@ -309,12 +317,14 @@
   border: 1px solid var(--legacy-border);
   border-radius: 1.55rem;
   background: var(--legacy-card);
-  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.48);
+  box-shadow:
+    0 18px 54px rgba(0, 0, 0, 0.52),
+    0 0 80px rgba(127, 19, 27, 0.08);
 }
 
 .legacy-card-accent {
   height: 2px;
-  background: var(--legacy-amber);
+  background: var(--legacy-gradient);
 }
 
 .legacy-card-content {
@@ -330,7 +340,7 @@
   place-items: center;
   border: 1px solid rgba(255, 178, 28, 0.28);
   border-radius: 999px;
-  background: rgba(68, 43, 0, 0.46);
+  background: rgba(84, 34, 6, 0.42);
   color: var(--legacy-amber);
 }
 
@@ -389,8 +399,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 999px;
-  background: var(--legacy-amber);
-  color: #17110a;
+  background: var(--legacy-gradient);
+  color: #1a090a;
   font-size: 0.88rem;
   font-weight: 800;
 }
@@ -403,7 +413,7 @@
   padding: 0.8rem 0.9rem;
   border: 1px solid rgba(255, 178, 28, 0.25);
   border-radius: 0.8rem;
-  background: rgba(68, 43, 0, 0.18);
+  background: rgba(76, 33, 12, 0.18);
   color: #c2bcae;
   font-size: 0.82rem;
   line-height: 1.4;
@@ -454,12 +464,12 @@
 }
 
 .legacy-button-primary {
-  background: var(--legacy-amber);
-  color: #17110a;
+  background: var(--legacy-gradient);
+  color: #1a090a;
 }
 
 .legacy-button-secondary {
-  border: 1px solid #3a3a3a;
+  border: 1px solid #4a292d;
   color: var(--legacy-text);
 }
 
@@ -528,5 +538,185 @@
 
   .legacy-actions {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Advanced Guardian Portal refinement layer */
+.legacy-portal {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.legacy-portal::before,
+.legacy-portal::after {
+  position: absolute;
+  z-index: -1;
+  width: 28rem;
+  height: 28rem;
+  border-radius: 999px;
+  content: "";
+  filter: blur(12px);
+  pointer-events: none;
+}
+
+.legacy-portal::before {
+  top: -15rem;
+  left: -13rem;
+  background: radial-gradient(circle, rgba(201, 31, 40, 0.16), transparent 68%);
+}
+
+.legacy-portal::after {
+  right: -14rem;
+  bottom: -16rem;
+  background: radial-gradient(circle, rgba(88, 123, 8, 0.14), transparent 68%);
+}
+
+.legacy-page {
+  position: relative;
+  z-index: 1;
+}
+
+.legacy-header {
+  padding-top: 1.15rem;
+}
+
+.legacy-header-inner {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.legacy-header-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--legacy-muted);
+  font-size: 0.65rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.legacy-status-dot {
+  height: 0.4rem;
+  width: 0.4rem;
+  border-radius: 999px;
+  background: var(--legacy-olive);
+  box-shadow: 0 0 0 0.2rem rgba(88, 123, 8, 0.12);
+}
+
+.legacy-card {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.legacy-card:hover {
+  border-color: #5c2029;
+  box-shadow:
+    0 22px 64px rgba(0, 0, 0, 0.56),
+    0 0 90px rgba(127, 19, 27, 0.11);
+}
+
+.legacy-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 1.1rem;
+  color: var(--legacy-amber);
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.legacy-eyebrow span {
+  color: var(--legacy-red);
+  font-size: 0.52rem;
+}
+
+.legacy-shield {
+  box-shadow:
+    0 0 0 0.45rem rgba(201, 31, 40, 0.05),
+    0 0 28px rgba(255, 178, 28, 0.12);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.legacy-card:hover .legacy-shield {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 0.45rem rgba(201, 31, 40, 0.08),
+    0 0 34px rgba(255, 178, 28, 0.18);
+}
+
+.legacy-section-label {
+  margin: 0 0 0.55rem;
+  color: var(--legacy-muted);
+  font-size: 0.65rem;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.legacy-steps li {
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    transform 150ms ease;
+}
+
+.legacy-steps li:hover {
+  border-color: #52202a;
+  background: #280d11;
+  transform: translateX(2px);
+}
+
+.legacy-step-copy {
+  min-width: 0;
+  line-height: 1.45;
+}
+
+.legacy-button {
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+}
+
+.legacy-button-arrow {
+  margin-left: auto;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.legacy-action-hint {
+  margin: 0.8rem 0 0;
+  color: var(--legacy-muted);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+.legacy-brand:focus-visible,
+.legacy-button:focus-visible,
+.legacy-legal a:focus-visible,
+.legacy-footer a:focus-visible {
+  outline: 2px solid var(--legacy-amber);
+  outline-offset: 4px;
+}
+
+@media (max-width: 520px) {
+  .legacy-header-inner {
+    gap: 0.75rem;
+  }
+
+  .legacy-header-status {
+    font-size: 0.56rem;
+    letter-spacing: 0.06em;
+  }
+
+  .legacy-button-arrow {
+    margin-left: 0;
   }
 }

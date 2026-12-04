@@ -1031,3 +1031,23 @@
     transition: none;
   }
 }
+
+/* Compact verification-style alignment correction */
+.apple-portal .legacy-page {
+  width: min(100%, 580px);
+  margin-inline: auto;
+}
+
+.apple-portal .apple-card {
+  max-width: 540px;
+}
+
+.apple-portal .legacy-card-content {
+  padding: 2.35rem clamp(1.15rem, 4vw, 2.55rem) 1.55rem;
+}
+
+@media (min-width: 700px) {
+  .apple-portal .legacy-page {
+    justify-content: center;
+  }
+}

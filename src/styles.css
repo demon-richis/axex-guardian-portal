@@ -720,3 +720,314 @@
     margin-left: 0;
   }
 }
+
+/* Apple-inspired Guardian Portal layer */
+.apple-portal {
+  --apple-bg: #070707;
+  --apple-surface: rgba(24, 24, 24, 0.72);
+  --apple-surface-raised: rgba(255, 255, 255, 0.055);
+  --apple-line: rgba(255, 255, 255, 0.12);
+  --apple-line-soft: rgba(255, 255, 255, 0.075);
+  --apple-white: #f5f5f7;
+  --apple-secondary: rgba(245, 245, 247, 0.68);
+  --apple-tertiary: rgba(245, 245, 247, 0.42);
+  --apple-blue: #f6b51f;
+  min-height: 100svh;
+  background:
+    radial-gradient(circle at 50% -14%, rgba(255, 182, 42, 0.12), transparent 30rem),
+    radial-gradient(circle at 100% 90%, rgba(103, 135, 12, 0.1), transparent 25rem), var(--apple-bg);
+  color: var(--apple-white);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, system-ui, sans-serif;
+}
+
+.apple-portal .legacy-page {
+  width: min(100%, 680px);
+  padding: 0 1.25rem 2.75rem;
+}
+
+.apple-portal .legacy-header {
+  max-width: none;
+  padding: 1.35rem 0 1.7rem;
+}
+
+.apple-portal .legacy-header-inner {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.apple-portal .legacy-brand {
+  gap: 0.55rem;
+  color: var(--apple-white);
+  font-size: 0.78rem;
+  letter-spacing: 0.2em;
+}
+
+.apple-portal .legacy-brand-mark {
+  height: 1.8rem;
+  width: 1.8rem;
+  border-radius: 0.55rem;
+  box-shadow: 0 5px 18px rgba(255, 178, 28, 0.18);
+  font-size: 0.92rem;
+}
+
+.apple-portal .legacy-header-status {
+  color: var(--apple-tertiary);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+}
+
+.apple-portal .legacy-status-dot {
+  height: 0.35rem;
+  width: 0.35rem;
+  box-shadow:
+    0 0 0 0.2rem rgba(88, 123, 8, 0.1),
+    0 0 12px rgba(115, 162, 12, 0.55);
+}
+
+.apple-portal .apple-card {
+  max-width: 600px;
+  border: 1px solid var(--apple-line);
+  border-radius: 1.75rem;
+  background: var(--apple-surface);
+  box-shadow:
+    0 28px 90px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  backdrop-filter: blur(28px) saturate(1.2);
+  -webkit-backdrop-filter: blur(28px) saturate(1.2);
+}
+
+.apple-portal .apple-card:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.apple-portal .legacy-card-accent {
+  height: 1px;
+  opacity: 0.9;
+}
+
+.apple-portal .legacy-card-content {
+  padding: 2.8rem clamp(1.35rem, 5vw, 3.35rem) 1.8rem;
+}
+
+.apple-portal .legacy-eyebrow {
+  margin-bottom: 1.25rem;
+  color: var(--apple-secondary);
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+}
+
+.apple-portal .legacy-eyebrow span {
+  color: var(--apple-blue);
+}
+
+.apple-portal .legacy-shield {
+  height: 4.5rem;
+  width: 4.5rem;
+  margin-bottom: 1.55rem;
+  border-color: rgba(255, 183, 36, 0.34);
+  background: linear-gradient(145deg, rgba(255, 181, 31, 0.16), rgba(116, 23, 28, 0.2));
+  box-shadow:
+    0 0 0 0.55rem rgba(255, 178, 28, 0.045),
+    0 0 40px rgba(255, 178, 28, 0.13);
+}
+
+.apple-portal .legacy-shield svg {
+  height: 1.9rem;
+  width: 1.9rem;
+  stroke-width: 1.65;
+}
+
+.apple-portal .legacy-card h1 {
+  color: var(--apple-white);
+  font-size: clamp(1.85rem, 5vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.apple-portal .legacy-intro {
+  max-width: 28rem;
+  margin-top: 0.95rem;
+  color: var(--apple-secondary);
+  font-size: 0.98rem;
+  line-height: 1.65;
+}
+
+.apple-portal .legacy-section-label {
+  margin-top: 2rem;
+  color: var(--apple-tertiary);
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+}
+
+.apple-portal .legacy-steps {
+  gap: 0.55rem;
+}
+
+.apple-portal .legacy-steps li {
+  min-height: 3.55rem;
+  border-color: var(--apple-line-soft);
+  border-radius: 0.95rem;
+  background: var(--apple-surface-raised);
+  color: var(--apple-secondary);
+  font-size: 0.9rem;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    transform 180ms ease;
+}
+
+.apple-portal .legacy-steps li:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-1px);
+}
+
+.apple-portal .legacy-step-number {
+  height: 1.65rem;
+  width: 1.65rem;
+  background: var(--legacy-gradient);
+  box-shadow: 0 3px 12px rgba(255, 178, 28, 0.14);
+  font-size: 0.78rem;
+}
+
+.apple-portal .legacy-notice {
+  margin-top: 1.1rem;
+  border-color: rgba(255, 181, 31, 0.22);
+  border-radius: 0.95rem;
+  background: rgba(255, 181, 31, 0.055);
+  color: var(--apple-secondary);
+  font-size: 0.78rem;
+}
+
+.apple-portal .legacy-notice svg {
+  color: var(--apple-blue);
+}
+
+.apple-portal .legacy-actions {
+  gap: 0.7rem;
+  margin-top: 1.25rem;
+}
+
+.apple-portal .legacy-button {
+  min-height: 3.3rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  letter-spacing: -0.01em;
+  transition:
+    transform 180ms ease,
+    filter 180ms ease,
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+.apple-portal .legacy-button:hover {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.apple-portal .legacy-button-primary {
+  box-shadow: 0 10px 26px rgba(255, 178, 28, 0.12);
+}
+
+.apple-portal .legacy-button-secondary {
+  border-color: var(--apple-line);
+  color: var(--apple-white);
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.apple-portal .legacy-button-secondary:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.apple-portal .legacy-action-hint {
+  max-width: 27rem;
+  margin-inline: auto;
+  color: var(--apple-tertiary);
+  font-size: 0.68rem;
+}
+
+.apple-portal .legacy-legal {
+  margin-top: 1.4rem;
+  padding-top: 1.15rem;
+  border-color: var(--apple-line-soft);
+  color: var(--apple-tertiary);
+  font-size: 0.75rem;
+}
+
+.apple-portal .legacy-legal a:hover,
+.apple-portal .legacy-footer a:hover {
+  color: var(--apple-white);
+}
+
+.apple-portal .legacy-footer {
+  max-width: 30rem;
+  padding-top: 1.65rem;
+  color: var(--apple-tertiary);
+  font-size: 0.68rem;
+  line-height: 1.7;
+}
+
+.apple-portal .legacy-footer a {
+  color: var(--apple-secondary);
+}
+
+@media (max-width: 520px) {
+  .apple-portal .legacy-page {
+    padding-inline: 0.85rem;
+  }
+
+  .apple-portal .legacy-header {
+    padding-top: 1rem;
+    padding-bottom: 1.15rem;
+  }
+
+  .apple-portal .legacy-header-inner {
+    gap: 0.7rem;
+  }
+
+  .apple-portal .legacy-header-status {
+    font-size: 0.52rem;
+    letter-spacing: 0.08em;
+  }
+
+  .apple-portal .apple-card {
+    border-radius: 1.45rem;
+  }
+
+  .apple-portal .legacy-card-content {
+    padding: 2.25rem 1.05rem 1.35rem;
+  }
+
+  .apple-portal .legacy-card h1 {
+    font-size: clamp(1.75rem, 9vw, 2.15rem);
+  }
+
+  .apple-portal .legacy-intro {
+    font-size: 0.9rem;
+  }
+
+  .apple-portal .legacy-steps li {
+    min-height: 3.3rem;
+    padding-inline: 0.75rem;
+    font-size: 0.83rem;
+  }
+
+  .apple-portal .legacy-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .apple-portal .legacy-button-arrow {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-portal .legacy-card,
+  .apple-portal .legacy-shield,
+  .apple-portal .legacy-steps li,
+  .apple-portal .legacy-button {
+    transition: none;
+  }
+}

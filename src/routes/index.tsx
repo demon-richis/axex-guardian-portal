@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { motion, useReducedMotion } from "framer-motion";
 
 function AxexBrand() {
   return (
@@ -74,10 +75,28 @@ export const Route = createFileRoute("/")({
 });
 
 function GuardianPortalHome() {
+  const reduceMotion = useReducedMotion();
+  const reveal = reduceMotion
+    ? {}
+    : {
+        initial: { opacity: 0, y: 18 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+      };
+
   return (
-    <main className="legacy-portal">
+    <motion.main className="legacy-portal apple-portal" {...reveal}>
       <div className="legacy-page">
-        <header className="legacy-header">
+        <motion.header
+          className="legacy-header"
+          {...(reduceMotion
+            ? {}
+            : {
+                initial: { opacity: 0, y: -10 },
+                animate: { opacity: 1, y: 0 },
+                transition: { duration: 0.45, delay: 0.08 },
+              })}
+        >
           <div className="legacy-header-inner">
             <AxexBrand />
             <span className="legacy-header-status">
@@ -85,9 +104,19 @@ function GuardianPortalHome() {
               Private verification
             </span>
           </div>
-        </header>
+        </motion.header>
 
-        <section className="legacy-card" aria-labelledby="portal-title">
+        <motion.section
+          className="legacy-card apple-card"
+          aria-labelledby="portal-title"
+          {...(reduceMotion
+            ? {}
+            : {
+                initial: { opacity: 0, y: 22, scale: 0.985 },
+                animate: { opacity: 1, y: 0, scale: 1 },
+                transition: { duration: 0.65, delay: 0.16, ease: [0.22, 1, 0.36, 1] },
+              })}
+        >
           <div className="legacy-card-accent" />
           <div className="legacy-card-content">
             <p className="legacy-eyebrow">
@@ -103,14 +132,28 @@ function GuardianPortalHome() {
             </p>
 
             <div className="legacy-section-label">How to verify</div>
-            <ol className="legacy-steps">
+            <motion.ol
+              className="legacy-steps"
+              initial={reduceMotion ? false : "hidden"}
+              animate={reduceMotion ? undefined : "visible"}
+              variants={{
+                hidden: {},
+                visible: { transition: { staggerChildren: 0.07, delayChildren: 0.28 } },
+              }}
+            >
               {steps.map((step, index) => (
-                <li key={step}>
+                <motion.li
+                  key={step}
+                  variants={{
+                    hidden: { opacity: 0, x: -8 },
+                    visible: { opacity: 1, x: 0, transition: { duration: 0.3 } },
+                  }}
+                >
                   <span className="legacy-step-number">{index + 1}</span>
                   <span className="legacy-step-copy">{step}</span>
-                </li>
+                </motion.li>
               ))}
-            </ol>
+            </motion.ol>
 
             <div className="legacy-notice">
               <LockIcon />
@@ -140,7 +183,7 @@ function GuardianPortalHome() {
               <a href="/support">Support</a>
             </nav>
           </div>
-        </section>
+        </motion.section>
 
         <footer className="legacy-footer">
           <p>Secured by Axex&nbsp; • &nbsp;Your IP is checked privately</p>
@@ -153,6 +196,6 @@ function GuardianPortalHome() {
           </p>
         </footer>
       </div>
-    </main>
+    </motion.main>
   );
 }

@@ -8,6 +8,15 @@ import {
 } from "../lib/public-errors";
 import { loadingViewMode, stageStates } from "../lib/loading-stages";
 import { AnimatePresence, motion } from "framer-motion";
+import {
+  BadgeCheck,
+  Check,
+  Hourglass,
+  Lock,
+  MessageCircle,
+  ShieldX as ShieldXIcon,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
@@ -29,6 +38,7 @@ export const Route = createFileRoute("/verify")({
       { property: "og:title", content: "Axex Verification" },
       { property: "og:description", content: "Secure Discord server verification by Axex." },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "/brand/social/axex-og-1200x630.jpeg" },
       { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "preconnect", href: "https://challenges.cloudflare.com" }],
@@ -961,7 +971,7 @@ function VerifyPage() {
           {phase === "cooldown" && (
             <motion.div key="cooldown" {...fade} className="space-y-5 text-center">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[var(--amber)]/40 bg-[var(--amber)]/10 text-2xl">
-                ⏳
+                <Hourglass aria-hidden="true" size={28} strokeWidth={1.8} />
               </div>
               <div>
                 <h2 className="text-xl font-bold text-foreground">Verification paused</h2>
@@ -1080,8 +1090,8 @@ function VerifyPage() {
                     ageDays !== null ? `${ageDays} days` : "—",
                     ageDays !== null ? "g" : "n",
                   ],
-                  ["Network", phase === "vpn" ? "VPN Detected ✗" : "Pending", "r"],
-                  ["Token", "✓ Valid", "g"],
+                  ["Network", phase === "vpn" ? "VPN Detected" : "Pending", "r"],
+                  ["Token", "Valid", "g"],
                   ["Status", phase === "vpn" ? "Blocked" : "Awaiting", "r"],
                 ]}
               />
@@ -1157,26 +1167,11 @@ function VerifyPage() {
               {...fade}
               className="flex flex-col items-center py-4 text-center"
             >
-              <svg viewBox="0 0 52 52" className="h-16 w-16">
-                <circle
-                  cx="26"
-                  cy="26"
-                  r="24"
-                  fill="none"
-                  stroke="var(--green)"
-                  strokeOpacity="0.2"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M15 27 l7 7 l15 -16"
-                  fill="none"
-                  stroke="var(--green)"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="check-path"
-                />
-              </svg>
+              <BadgeCheck
+                aria-hidden="true"
+                className="h-16 w-16 text-[var(--green)]"
+                strokeWidth={1.75}
+              />
               <h2 className="mt-4 text-xl font-bold text-foreground">Verification Complete</h2>
               <p className="mt-1 text-sm text-muted-foreground">Welcome to {info.guildName}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -1335,7 +1330,7 @@ function VerificationLoader({
                 }`}
               >
                 {state === "done" ? (
-                  "✓"
+                  <Check aria-hidden="true" size={16} strokeWidth={2} />
                 ) : state === "active" ? (
                   <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--green)]" />
                 ) : (
@@ -1400,9 +1395,13 @@ function Header({ info }: { info: TokenInfo }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <div className="rounded-full bg-gradient-to-r from-[var(--red)] to-[#450a0a] px-2.5 py-0.5 text-xs font-bold text-foreground">
-          Ax
-        </div>
+        <img
+          src="/brand/axex-logo.jpeg"
+          alt="Axex logo"
+          width={36}
+          height={36}
+          className="h-9 w-9 rounded-lg"
+        />
         <span className="text-sm font-semibold text-foreground">Axex</span>
         <span className="ml-auto rounded-full border border-[var(--green)]/25 bg-[var(--green-soft)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[var(--green-text)]">
           Secure
@@ -1724,8 +1723,8 @@ function Captcha({
       <Stats
         items={[
           ["Account Age", `${ageDays} days`, "g"],
-          ["Network", "Clean ✓", "g"],
-          ["Token", "✓ Valid", "g"],
+          ["Network", "Clean", "g"],
+          ["Token", "Valid", "g"],
           ["Status", "Verifying", "a"],
         ]}
       />
@@ -1784,16 +1783,7 @@ function ErrorAlert({
   return (
     <div className="flex flex-col items-center py-4 text-center">
       <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--red)]/30 bg-[var(--red-soft)]">
-        <svg
-          viewBox="0 0 24 24"
-          className="h-6 w-6"
-          fill="none"
-          stroke="var(--red)"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-        >
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
+        <X aria-hidden="true" className="h-6 w-6 text-[var(--red)]" strokeWidth={2.25} />
       </div>
       <div
         role="alert"
@@ -1891,39 +1881,16 @@ function ReferenceId({ referenceId, className = "" }: { referenceId: string; cla
 
 function ShieldX() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-5 w-5 shrink-0"
-      fill="none"
-      stroke="var(--red)"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" />
-    </svg>
+    <ShieldXIcon
+      aria-hidden="true"
+      className="h-5 w-5 shrink-0 text-[var(--red)]"
+      strokeWidth={2}
+    />
   );
 }
 function LockIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="relative h-4 w-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-    >
-      <rect x="5" y="11" width="14" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 018 0v4" />
-    </svg>
-  );
+  return <Lock aria-hidden="true" className="relative h-4 w-4" strokeWidth={1.9} />;
 }
 function DiscordIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
-      <path d="M20.3 4.4A19.8 19.8 0 0015.4 3l-.6 1.3a18.4 18.4 0 00-5.6 0L8.6 3a19.7 19.7 0 00-4.9 1.4C.6 9 0 13.6.3 18.1a19.9 19.9 0 006 3l1.3-2a13 13 0 01-2-1l.5-.4a14.2 14.2 0 0012 0l.5.4-2 1 1.3 2a19.8 19.8 0 006-3c.4-5.2-.8-9.8-3.6-13.7zM8.5 15.4c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z" />
-    </svg>
-  );
+  return <MessageCircle aria-hidden="true" className="h-4 w-4" strokeWidth={1.9} />;
 }

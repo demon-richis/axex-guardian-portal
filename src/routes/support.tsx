@@ -8,6 +8,13 @@ function SupportPage() {
   return (
     <main className="min-h-screen bg-background px-4 py-10 text-foreground">
       <article className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-6 shadow-2xl sm:p-10">
+        <img
+          src="/brand/axex-logo.jpeg"
+          alt="Axex logo"
+          width={40}
+          height={40}
+          className="mb-4 h-10 w-10 rounded-lg"
+        />
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--green-text)]">
           Axex Verification
         </p>

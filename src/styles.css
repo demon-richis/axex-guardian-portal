@@ -296,19 +296,6 @@
   text-decoration: none;
 }
 
-.legacy-brand-mark {
-  display: grid;
-  height: 2rem;
-  width: 2rem;
-  place-items: center;
-  border-radius: 0.65rem;
-  background: var(--legacy-gradient);
-  color: #1a090a;
-  font-size: 1.05rem;
-  font-weight: 900;
-  letter-spacing: 0;
-}
-
 .legacy-card {
   position: relative;
   width: 100%;
@@ -761,14 +748,6 @@
   color: var(--apple-white);
   font-size: 0.78rem;
   letter-spacing: 0.2em;
-}
-
-.apple-portal .legacy-brand-mark {
-  height: 1.8rem;
-  width: 1.8rem;
-  border-radius: 0.55rem;
-  box-shadow: 0 5px 18px rgba(255, 178, 28, 0.18);
-  font-size: 0.92rem;
 }
 
 .apple-portal .legacy-header-status {

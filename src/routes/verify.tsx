@@ -20,6 +20,8 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
+import { SiteFooter } from "../lib/site-footer";
+
 export const Route = createFileRoute("/verify")({
   validateSearch: z.object({
     token: z.string().optional(),
@@ -1193,6 +1195,8 @@ function VerifyPage() {
               <div className="mt-5 flex w-full gap-2">
                 <a
                   href="https://discord.com/app"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[var(--green)]/20 px-3 text-sm font-semibold text-foreground hover:bg-[var(--green)]/30"
                 >
                   Open Discord
@@ -1209,7 +1213,7 @@ function VerifyPage() {
         </AnimatePresence>
       </CardShell>
 
-      <div className="relative mt-6 flex flex-wrap justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[var(--faint)]">
+      <SiteFooter className="relative mt-6 flex flex-wrap justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[var(--faint)]">
         <span>Secured by Axex • Your IP is checked privately</span>
         <a href="/privacy" className="underline underline-offset-2 hover:text-foreground">
           Privacy
@@ -1217,7 +1221,7 @@ function VerifyPage() {
         <a href="/support" className="underline underline-offset-2 hover:text-foreground">
           Having trouble?
         </a>
-      </div>
+      </SiteFooter>
     </main>
   );
 }

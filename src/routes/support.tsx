@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { SiteFooter } from "../lib/site-footer";
+import { siteConfig } from "../lib/site-config";
+
 export const Route = createFileRoute("/support")({
   component: SupportPage,
 });
@@ -39,6 +42,33 @@ function SupportPage() {
             </div>
           ))}
         </div>
+        <div className="mt-8 rounded-xl border border-border bg-[var(--surface)] p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--green-text)]">
+            Contact support
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Owner: {siteConfig.ownerName} · {siteConfig.country}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a
+              href={`mailto:${siteConfig.supportEmail}`}
+              className="inline-flex min-h-11 items-center rounded-xl bg-[var(--green-soft)] px-4 py-2 text-sm font-semibold text-[var(--green-text)] hover:bg-[var(--green-soft)]/80"
+            >
+              Email Us
+            </a>
+            <a
+              href={siteConfig.supportDiscord}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-accent"
+            >
+              Join Support Server
+            </a>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {siteConfig.supportEmail} · {siteConfig.supportDiscord}
+          </p>
+        </div>
         <Link
           to="/"
           className="mt-8 inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-accent"
@@ -46,6 +76,7 @@ function SupportPage() {
           Back to verification
         </Link>
       </article>
+      <SiteFooter className="mx-auto mt-6 max-w-2xl text-center text-xs text-muted-foreground" />
     </main>
   );
 }

@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { SiteFooter } from "./site-footer";
+
 function inlineText(value: string): ReactNode {
   const parts = value.split(/(\[[^\]]+\]\([^)]+\))/g);
   return parts.map((part, index) => {
@@ -110,6 +112,7 @@ export function LegalPage({ source }: { source: string }) {
           Back to verification
         </Link>
       </article>
+      <SiteFooter className="mx-auto mt-6 max-w-3xl text-center text-xs text-muted-foreground" />
     </main>
   );
 }

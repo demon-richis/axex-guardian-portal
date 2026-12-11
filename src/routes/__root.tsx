@@ -10,10 +10,12 @@ import {
 import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { SiteFooter } from "../lib/site-footer";
+import { siteConfig } from "../lib/site-config";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <img
           src="/brand/axex-logo.jpeg"
@@ -36,6 +38,7 @@ function NotFoundComponent() {
           </Link>
         </div>
       </div>
+      <SiteFooter className="absolute bottom-6 left-0 right-0 text-center text-xs text-muted-foreground" />
     </div>
   );
 }
@@ -66,7 +69,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   const description = describePageError(error);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <img
           src="/brand/axex-logo.jpeg"
@@ -97,6 +100,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
           </a>
         </div>
       </div>
+      <SiteFooter className="absolute bottom-6 left-0 right-0 text-center text-xs text-muted-foreground" />
     </div>
   );
 }
@@ -108,6 +112,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Axex Verification" },
       { name: "description", content: "Axex secure Discord verification." },
+      { name: "contact", content: siteConfig.supportEmail },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "/brand/social/axex-og-1200x630.jpeg" },
       { name: "twitter:image", content: "/brand/social/axex-og-1200x630.jpeg" },

@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "framer-motion";
 import { ExternalLink, LifeBuoy, Lock, MessageCircle, ShieldCheck } from "lucide-react";
 
+import { SiteFooter } from "../lib/site-footer";
+
 function AxexBrand() {
   return (
     <a href="/" className="legacy-brand" aria-label="Axex home">
@@ -130,7 +132,12 @@ function GuardianPortalHome() {
             </div>
 
             <div className="legacy-actions">
-              <a className="legacy-button legacy-button-primary" href="https://discord.com/app">
+              <a
+                className="legacy-button legacy-button-primary"
+                href="https://discord.com/app"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <MessageCircle size={18} strokeWidth={1.8} />
                 <span>Open Discord</span>
                 <span className="legacy-button-arrow" aria-hidden="true">
@@ -154,16 +161,20 @@ function GuardianPortalHome() {
           </div>
         </motion.section>
 
-        <footer className="legacy-footer">
+        <SiteFooter className="legacy-footer">
           <p>Secured by Axex&nbsp; • &nbsp;Your IP is checked privately</p>
           <p>
             Running a server?{" "}
-            <a href="https://discord.com/oauth2/authorize?client_id=1453399273550123050&scope=bot%20applications.commands&permissions=8">
+            <a
+              href="https://discord.com/oauth2/authorize?client_id=1453399273550123050&scope=bot%20applications.commands&permissions=8"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Add Axex
             </a>{" "}
             • Not affiliated with Discord Inc.
           </p>
-        </footer>
+        </SiteFooter>
       </div>
     </motion.main>
   );

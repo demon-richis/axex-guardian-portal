@@ -1215,7 +1215,10 @@ function VerifyPage() {
 
       <SiteFooter className="relative mt-6 flex flex-wrap justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[var(--faint)]">
         <span>Secured by Axex • Your IP is checked privately</span>
-        <a href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+        <a
+          href="/legal/portal/privacy"
+          className="underline underline-offset-2 hover:text-foreground"
+        >
           Privacy
         </a>
         <a href="/support" className="underline underline-offset-2 hover:text-foreground">
@@ -1246,10 +1249,16 @@ function CardShell({
         aria-label="Legal"
         className="mt-5 flex justify-center gap-3 border-t border-border/70 pt-4 text-[11px] text-muted-foreground"
       >
-        <a href="/terms" className="underline underline-offset-2 hover:text-foreground">
+        <a
+          href="/legal/portal/terms"
+          className="underline underline-offset-2 hover:text-foreground"
+        >
           Terms
         </a>
-        <a href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+        <a
+          href="/legal/portal/privacy"
+          className="underline underline-offset-2 hover:text-foreground"
+        >
           Privacy
         </a>
       </nav>
@@ -1743,7 +1752,15 @@ function Captcha({
             Complete demo verification
           </PrimaryButton>
         ) : challenge.mode === "orbit" && orbitBaseUrl ? (
-          <div ref={widgetRef} className="mt-3 flex min-h-[72px] justify-center" />
+          <>
+            <div ref={widgetRef} className="mt-3 flex min-h-[72px] justify-center" />
+            <a
+              href="/legal/orbit/privacy"
+              className="mt-2 block text-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              AxexOrbit privacy
+            </a>
+          </>
         ) : siteKey ? (
           <div ref={widgetRef} className="mt-3 flex min-h-[65px] justify-center" />
         ) : (

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import type { LegalRoute } from "./legal-docs";
 import { SiteFooter } from "./site-footer";
 
 function inlineText(value: string): ReactNode {
@@ -9,9 +10,10 @@ function inlineText(value: string): ReactNode {
     const match = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (!match) return <span key={index}>{part}</span>;
     const [, label, href] = match;
-    if (href === "/" || href === "/terms" || href === "/privacy")
+    if (!href) return <span key={index}>{part}</span>;
+    if (href === "/" || href.startsWith("/legal"))
       return (
-        <Link key={index} to={href}>
+        <Link key={index} to={href === "/" ? "/" : (href as LegalRoute)}>
           {label}
         </Link>
       );
@@ -56,6 +58,7 @@ export function LegalMarkdown({ source }: { source: string }) {
         }
         if (lines.every((line) => /^\|/.test(line))) {
           const rows = lines.filter((line) => !/^\|[-| :]+\|$/.test(line));
+          const header = rows[0];
           return (
             <div key={index} className="legal-table-wrap">
               <table>
@@ -65,9 +68,13 @@ export function LegalMarkdown({ source }: { source: string }) {
                       {row
                         .split("|")
                         .slice(1, -1)
-                        .map((cell) => (
-                          <td key={cell}>{inlineText(cell.trim())}</td>
-                        ))}
+                        .map((cell, cellIndex) =>
+                          row === header ? (
+                            <th key={cellIndex}>{inlineText(cell.trim())}</th>
+                          ) : (
+                            <td key={cellIndex}>{inlineText(cell.trim())}</td>
+                          ),
+                        )}
                     </tr>
                   ))}
                 </tbody>

@@ -69,6 +69,13 @@ function SupportPage() {
             {siteConfig.supportEmail} · {siteConfig.supportDiscord}
           </p>
         </div>
+        <p className="mt-4 text-sm text-muted-foreground">
+          Need access, correction, or deletion help?{" "}
+          <Link to="/legal/data-requests" className="underline underline-offset-2">
+            Review data requests
+          </Link>
+          .
+        </p>
         <Link
           to="/"
           className="mt-8 inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-accent"

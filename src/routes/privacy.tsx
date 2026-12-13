@@ -1,13 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import privacySource from "../../legal/PRIVACY_POLICY.md?raw";
-import { LegalPage } from "../lib/legal-markdown";
-import { withSiteConfig } from "../lib/site-config";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/privacy")({
-  component: PrivacyPage,
-  head: () => ({ meta: [{ title: "Axex Privacy Policy" }] }),
+  loader: () => redirect({ to: "/legal", statusCode: 308, throw: true }),
 });
-
-function PrivacyPage() {
-  return <LegalPage source={withSiteConfig(privacySource)} />;
-}

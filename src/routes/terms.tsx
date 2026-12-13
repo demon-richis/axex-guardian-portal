@@ -1,13 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import termsSource from "../../legal/TERMS_OF_SERVICE.md?raw";
-import { LegalPage } from "../lib/legal-markdown";
-import { withSiteConfig } from "../lib/site-config";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/terms")({
-  component: TermsPage,
-  head: () => ({ meta: [{ title: "Axex Terms of Service" }] }),
+  loader: () => redirect({ to: "/legal", statusCode: 308, throw: true }),
 });
-
-function TermsPage() {
-  return <LegalPage source={withSiteConfig(termsSource)} />;
-}

@@ -240,6 +240,14 @@
   padding: 0.55rem;
   vertical-align: top;
 }
+.legal-copy th {
+  border: 1px solid var(--border);
+  padding: 0.55rem;
+  color: var(--foreground);
+  font-weight: 700;
+  text-align: left;
+  vertical-align: top;
+}
 
 /* Legacy Guardian Portal landing page palette and layout */
 .legacy-portal {

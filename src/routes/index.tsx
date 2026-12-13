@@ -154,8 +154,8 @@ function GuardianPortalHome() {
             </p>
 
             <nav className="legacy-legal" aria-label="Legal">
-              <a href="/terms">Terms</a>
-              <a href="/privacy">Privacy</a>
+              <a href="/legal/portal/terms">Terms</a>
+              <a href="/legal/portal/privacy">Privacy</a>
               <a href="/support">Support</a>
             </nav>
           </div>

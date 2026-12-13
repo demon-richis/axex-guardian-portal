@@ -4,6 +4,17 @@ Last updated: 2026-11-26
 
 This inventory describes what the four repositories show. It is a technical draft, not legal advice. Where production configuration or provider behavior is not visible in the repositories, the item is marked for owner confirmation.
 
+## Public legal documents
+
+The public legal hub and service documents are available at these routes:
+
+- [Axex Legal Documents](/legal)
+- [Axex Bot Terms of Service](/legal/bot/terms) and [Axex Bot Privacy Policy](/legal/bot/privacy)
+- [Axex Verification Portal Terms of Use](/legal/portal/terms) and [Axex Verification Portal Privacy Policy](/legal/portal/privacy)
+- [Axex Account Intelligence Terms of Use](/legal/intelligence/terms) and [Axex Account Intelligence Privacy Notice](/legal/intelligence/privacy)
+- [AxexOrbit Terms of Use](/legal/orbit/terms) and [AxexOrbit Privacy Policy](/legal/orbit/privacy)
+- [Axex Data Requests and Deletion](/legal/data-requests)
+
 ## 1. Discord identity and community data
 
 | Data                                               | Where collected                                                              | Where stored                                                                                                              | Why                                                                                     | Who receives it                                             | Retention found in code                                                                                                                                          |
@@ -74,4 +85,5 @@ The repositories show these services or processors: Discord OAuth and Discord AP
 
 ## Changelog
 
+- 2026-12-12: Published separate public legal documents and routes for each Axex service, plus the shared data requests and deletion page.
 - 2026-11-26: Initial code-grounded inventory across all four repositories.

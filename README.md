@@ -138,7 +138,7 @@ Deploy AxexOrbit and configure its `ORBIT_SIGNING_KEY` and `ORBIT_SITE_SECRET` b
 
 ## Legal pages
 
-The legal pages are available at `[PORTAL URL]/terms` and `[PORTAL URL]/privacy`.
+The legal pages are available at the [Axex Legal Documents](https://axex-guardian-portal.vercel.app/legal) hub, including [Portal Terms of Use](https://axex-guardian-portal.vercel.app/legal/portal/terms), [Portal Privacy Policy](https://axex-guardian-portal.vercel.app/legal/portal/privacy), and [Data Requests and Deletion](https://axex-guardian-portal.vercel.app/legal/data-requests).
 
 ## License
 

@@ -33,7 +33,7 @@ The legacy portal paths `/terms` and `/privacy` remain only as permanent HTTP 30
 | LD3 | `axex-account-intelligence` | `8bb32982f1542f315f5e9048466c6d51f197a5be` | Added intelligence Terms and Privacy Notice mirrors and updated pointers. |
 | LD4 | `axex-orbit` | `2412be3eb983bd53c427c03cee38bcb549285905` | Added Orbit Terms and Privacy mirrors and updated pointers. The MIT `LICENSE` remained untouched. |
 | LD5 | `axex-guardian-portal` | `066e5d950f33b065a628a67291286a714e27842d` | Replaced the remaining portal README legacy links and security contact placeholder. |
-| LD6 | `axex-guardian-portal` | To be assigned by the commit containing this report. | Added this final report. |
+| LD6 | `axex-guardian-portal` | `484620ae05f54d91bc3680a5507ea86768034e6b` | Added this final report. |
 
 All task commits were pushed to their respective `main` branches. The repositories were clean and synchronized with `origin/main` after each push.
 

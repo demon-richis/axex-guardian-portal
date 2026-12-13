@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { LegalPage } from "../lib/legal-markdown";
-import { getLegalDoc } from "../lib/legal-docs";
-import { withSiteConfig } from "../lib/site-config";
+import { LegalPage } from "../../lib/legal-markdown";
+import { getLegalDoc } from "../../lib/legal-docs";
+import { withSiteConfig } from "../../lib/site-config";
 
-export const Route = createFileRoute("/legal")({
+export const Route = createFileRoute("/legal/")({
   component: LegalOverviewPage,
   head: () => ({ meta: [{ title: "Axex Legal Documents" }] }),
 });

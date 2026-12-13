@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as LegalRouteImport } from './routes/legal'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -21,6 +20,7 @@ import { Route as ApiCheckIpRouteImport } from './routes/api/check-ip'
 import { Route as ApiFlagRouteImport } from './routes/api/flag'
 import { Route as ApiOrbitHealthRouteImport } from './routes/api/orbit-health'
 import { Route as ApiTelemetryRouteImport } from './routes/api/telemetry'
+import { Route as LegalIndexRouteImport } from './routes/legal/index'
 import { Route as LegalDataRequestsRouteImport } from './routes/legal/data-requests'
 import { Route as ApiAuditGuildIdRouteImport } from './routes/api/audit.$guildId'
 import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth.callback'
@@ -47,11 +47,6 @@ import { Route as LegalPortalTermsRouteImport } from './routes/legal/portal/term
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LegalRoute = LegalRouteImport.update({
-  id: '/legal',
-  path: '/legal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -104,10 +99,15 @@ const ApiTelemetryRoute = ApiTelemetryRouteImport.update({
   path: '/api/telemetry',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LegalIndexRoute = LegalIndexRouteImport.update({
+  id: '/legal/',
+  path: '/legal/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LegalDataRequestsRoute = LegalDataRequestsRouteImport.update({
-  id: '/data-requests',
-  path: '/data-requests',
-  getParentRoute: () => LegalRoute,
+  id: '/legal/data-requests',
+  path: '/legal/data-requests',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuditGuildIdRoute = ApiAuditGuildIdRouteImport.update({
   id: '/api/audit/$guildId',
@@ -175,50 +175,49 @@ const ApiVerifyPendingRoute = ApiVerifyPendingRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const LegalBotPrivacyRoute = LegalBotPrivacyRouteImport.update({
-  id: '/bot/privacy',
-  path: '/bot/privacy',
-  getParentRoute: () => LegalRoute,
+  id: '/legal/bot/privacy',
+  path: '/legal/bot/privacy',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LegalBotTermsRoute = LegalBotTermsRouteImport.update({
-  id: '/bot/terms',
-  path: '/bot/terms',
-  getParentRoute: () => LegalRoute,
+  id: '/legal/bot/terms',
+  path: '/legal/bot/terms',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LegalIntelligencePrivacyRoute =
   LegalIntelligencePrivacyRouteImport.update({
-    id: '/intelligence/privacy',
-    path: '/intelligence/privacy',
-    getParentRoute: () => LegalRoute,
+    id: '/legal/intelligence/privacy',
+    path: '/legal/intelligence/privacy',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const LegalIntelligenceTermsRoute = LegalIntelligenceTermsRouteImport.update({
-  id: '/intelligence/terms',
-  path: '/intelligence/terms',
-  getParentRoute: () => LegalRoute,
+  id: '/legal/intelligence/terms',
+  path: '/legal/intelligence/terms',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LegalOrbitPrivacyRoute = LegalOrbitPrivacyRouteImport.update({
-  id: '/orbit/privacy',
-  path: '/orbit/privacy',
-  getParentRoute: () => LegalRoute,
+  id: '/legal/orbit/privacy',
+  path: '/legal/orbit/privacy',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LegalOrbitTermsRoute = LegalOrbitTermsRouteImport.update({
-  id: '/orbit/terms',
-  path: '/orbit/terms',
-  getParentRoute: () => LegalRoute,
+  id: '/legal/orbit/terms',
+  path: '/legal/orbit/terms',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LegalPortalPrivacyRoute = LegalPortalPrivacyRouteImport.update({
-  id: '/portal/privacy',
-  path: '/portal/privacy',
-  getParentRoute: () => LegalRoute,
+  id: '/legal/portal/privacy',
+  path: '/legal/portal/privacy',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LegalPortalTermsRoute = LegalPortalTermsRouteImport.update({
-  id: '/portal/terms',
-  path: '/portal/terms',
-  getParentRoute: () => LegalRoute,
+  id: '/legal/portal/terms',
+  path: '/legal/portal/terms',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/legal': typeof LegalRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
@@ -230,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/api/orbit-health': typeof ApiOrbitHealthRoute
   '/api/telemetry': typeof ApiTelemetryRoute
   '/legal/data-requests': typeof LegalDataRequestsRoute
+  '/legal/': typeof LegalIndexRoute
   '/api/audit/$guildId': typeof ApiAuditGuildIdRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/discord': typeof ApiAuthDiscordRoute
@@ -254,7 +254,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/legal': typeof LegalRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
@@ -266,6 +265,7 @@ export interface FileRoutesByTo {
   '/api/orbit-health': typeof ApiOrbitHealthRoute
   '/api/telemetry': typeof ApiTelemetryRoute
   '/legal/data-requests': typeof LegalDataRequestsRoute
+  '/legal': typeof LegalIndexRoute
   '/api/audit/$guildId': typeof ApiAuditGuildIdRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/discord': typeof ApiAuthDiscordRoute
@@ -291,7 +291,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/legal': typeof LegalRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
@@ -303,6 +302,7 @@ export interface FileRoutesById {
   '/api/orbit-health': typeof ApiOrbitHealthRoute
   '/api/telemetry': typeof ApiTelemetryRoute
   '/legal/data-requests': typeof LegalDataRequestsRoute
+  '/legal/': typeof LegalIndexRoute
   '/api/audit/$guildId': typeof ApiAuditGuildIdRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/discord': typeof ApiAuthDiscordRoute
@@ -329,7 +329,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/legal'
     | '/privacy'
     | '/support'
     | '/terms'
@@ -341,6 +340,7 @@ export interface FileRouteTypes {
     | '/api/orbit-health'
     | '/api/telemetry'
     | '/legal/data-requests'
+    | '/legal/'
     | '/api/audit/$guildId'
     | '/api/auth/callback'
     | '/api/auth/discord'
@@ -365,7 +365,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/legal'
     | '/privacy'
     | '/support'
     | '/terms'
@@ -377,6 +376,7 @@ export interface FileRouteTypes {
     | '/api/orbit-health'
     | '/api/telemetry'
     | '/legal/data-requests'
+    | '/legal'
     | '/api/audit/$guildId'
     | '/api/auth/callback'
     | '/api/auth/discord'
@@ -401,7 +401,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/legal'
     | '/privacy'
     | '/support'
     | '/terms'
@@ -413,6 +412,7 @@ export interface FileRouteTypes {
     | '/api/orbit-health'
     | '/api/telemetry'
     | '/legal/data-requests'
+    | '/legal/'
     | '/api/audit/$guildId'
     | '/api/auth/callback'
     | '/api/auth/discord'
@@ -438,7 +438,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  LegalRoute: typeof LegalRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
@@ -449,6 +448,8 @@ export interface RootRouteChildren {
   ApiFlagRoute: typeof ApiFlagRoute
   ApiOrbitHealthRoute: typeof ApiOrbitHealthRoute
   ApiTelemetryRoute: typeof ApiTelemetryRoute
+  LegalDataRequestsRoute: typeof LegalDataRequestsRoute
+  LegalIndexRoute: typeof LegalIndexRoute
   ApiAuditGuildIdRoute: typeof ApiAuditGuildIdRoute
   ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
   ApiAuthDiscordRoute: typeof ApiAuthDiscordRoute
@@ -462,6 +463,14 @@ export interface RootRouteChildren {
   ApiSuspiciousGuildIdRoute: typeof ApiSuspiciousGuildIdRoute
   ApiVerifyTokenRoute: typeof ApiVerifyTokenRoute
   ApiVerifyPendingRoute: typeof ApiVerifyPendingRoute
+  LegalBotPrivacyRoute: typeof LegalBotPrivacyRoute
+  LegalBotTermsRoute: typeof LegalBotTermsRoute
+  LegalIntelligencePrivacyRoute: typeof LegalIntelligencePrivacyRoute
+  LegalIntelligenceTermsRoute: typeof LegalIntelligenceTermsRoute
+  LegalOrbitPrivacyRoute: typeof LegalOrbitPrivacyRoute
+  LegalOrbitTermsRoute: typeof LegalOrbitTermsRoute
+  LegalPortalPrivacyRoute: typeof LegalPortalPrivacyRoute
+  LegalPortalTermsRoute: typeof LegalPortalTermsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -471,13 +480,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/legal': {
-      id: '/legal'
-      path: '/legal'
-      fullPath: '/legal'
-      preLoaderRoute: typeof LegalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -550,12 +552,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTelemetryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/legal/': {
+      id: '/legal/'
+      path: '/legal'
+      fullPath: '/legal/'
+      preLoaderRoute: typeof LegalIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/legal/data-requests': {
       id: '/legal/data-requests'
-      path: '/data-requests'
+      path: '/legal/data-requests'
       fullPath: '/legal/data-requests'
       preLoaderRoute: typeof LegalDataRequestsRouteImport
-      parentRoute: typeof LegalRoute
+      parentRoute: typeof rootRouteImport
     }
     '/api/audit/$guildId': {
       id: '/api/audit/$guildId'
@@ -650,92 +659,65 @@ declare module '@tanstack/react-router' {
     }
     '/legal/bot/privacy': {
       id: '/legal/bot/privacy'
-      path: '/bot/privacy'
+      path: '/legal/bot/privacy'
       fullPath: '/legal/bot/privacy'
       preLoaderRoute: typeof LegalBotPrivacyRouteImport
-      parentRoute: typeof LegalRoute
+      parentRoute: typeof rootRouteImport
     }
     '/legal/bot/terms': {
       id: '/legal/bot/terms'
-      path: '/bot/terms'
+      path: '/legal/bot/terms'
       fullPath: '/legal/bot/terms'
       preLoaderRoute: typeof LegalBotTermsRouteImport
-      parentRoute: typeof LegalRoute
+      parentRoute: typeof rootRouteImport
     }
     '/legal/intelligence/privacy': {
       id: '/legal/intelligence/privacy'
-      path: '/intelligence/privacy'
+      path: '/legal/intelligence/privacy'
       fullPath: '/legal/intelligence/privacy'
       preLoaderRoute: typeof LegalIntelligencePrivacyRouteImport
-      parentRoute: typeof LegalRoute
+      parentRoute: typeof rootRouteImport
     }
     '/legal/intelligence/terms': {
       id: '/legal/intelligence/terms'
-      path: '/intelligence/terms'
+      path: '/legal/intelligence/terms'
       fullPath: '/legal/intelligence/terms'
       preLoaderRoute: typeof LegalIntelligenceTermsRouteImport
-      parentRoute: typeof LegalRoute
+      parentRoute: typeof rootRouteImport
     }
     '/legal/orbit/privacy': {
       id: '/legal/orbit/privacy'
-      path: '/orbit/privacy'
+      path: '/legal/orbit/privacy'
       fullPath: '/legal/orbit/privacy'
       preLoaderRoute: typeof LegalOrbitPrivacyRouteImport
-      parentRoute: typeof LegalRoute
+      parentRoute: typeof rootRouteImport
     }
     '/legal/orbit/terms': {
       id: '/legal/orbit/terms'
-      path: '/orbit/terms'
+      path: '/legal/orbit/terms'
       fullPath: '/legal/orbit/terms'
       preLoaderRoute: typeof LegalOrbitTermsRouteImport
-      parentRoute: typeof LegalRoute
+      parentRoute: typeof rootRouteImport
     }
     '/legal/portal/privacy': {
       id: '/legal/portal/privacy'
-      path: '/portal/privacy'
+      path: '/legal/portal/privacy'
       fullPath: '/legal/portal/privacy'
       preLoaderRoute: typeof LegalPortalPrivacyRouteImport
-      parentRoute: typeof LegalRoute
+      parentRoute: typeof rootRouteImport
     }
     '/legal/portal/terms': {
       id: '/legal/portal/terms'
-      path: '/portal/terms'
+      path: '/legal/portal/terms'
       fullPath: '/legal/portal/terms'
       preLoaderRoute: typeof LegalPortalTermsRouteImport
-      parentRoute: typeof LegalRoute
+      parentRoute: typeof rootRouteImport
     }
   }
 }
 
-interface LegalRouteChildren {
-  LegalDataRequestsRoute: typeof LegalDataRequestsRoute
-  LegalBotPrivacyRoute: typeof LegalBotPrivacyRoute
-  LegalBotTermsRoute: typeof LegalBotTermsRoute
-  LegalIntelligencePrivacyRoute: typeof LegalIntelligencePrivacyRoute
-  LegalIntelligenceTermsRoute: typeof LegalIntelligenceTermsRoute
-  LegalOrbitPrivacyRoute: typeof LegalOrbitPrivacyRoute
-  LegalOrbitTermsRoute: typeof LegalOrbitTermsRoute
-  LegalPortalPrivacyRoute: typeof LegalPortalPrivacyRoute
-  LegalPortalTermsRoute: typeof LegalPortalTermsRoute
-}
-
-const LegalRouteChildren: LegalRouteChildren = {
-  LegalDataRequestsRoute: LegalDataRequestsRoute,
-  LegalBotPrivacyRoute: LegalBotPrivacyRoute,
-  LegalBotTermsRoute: LegalBotTermsRoute,
-  LegalIntelligencePrivacyRoute: LegalIntelligencePrivacyRoute,
-  LegalIntelligenceTermsRoute: LegalIntelligenceTermsRoute,
-  LegalOrbitPrivacyRoute: LegalOrbitPrivacyRoute,
-  LegalOrbitTermsRoute: LegalOrbitTermsRoute,
-  LegalPortalPrivacyRoute: LegalPortalPrivacyRoute,
-  LegalPortalTermsRoute: LegalPortalTermsRoute,
-}
-
-const LegalRouteWithChildren = LegalRoute._addFileChildren(LegalRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  LegalRoute: LegalRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
@@ -746,6 +728,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFlagRoute: ApiFlagRoute,
   ApiOrbitHealthRoute: ApiOrbitHealthRoute,
   ApiTelemetryRoute: ApiTelemetryRoute,
+  LegalDataRequestsRoute: LegalDataRequestsRoute,
+  LegalIndexRoute: LegalIndexRoute,
   ApiAuditGuildIdRoute: ApiAuditGuildIdRoute,
   ApiAuthCallbackRoute: ApiAuthCallbackRoute,
   ApiAuthDiscordRoute: ApiAuthDiscordRoute,
@@ -759,6 +743,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSuspiciousGuildIdRoute: ApiSuspiciousGuildIdRoute,
   ApiVerifyTokenRoute: ApiVerifyTokenRoute,
   ApiVerifyPendingRoute: ApiVerifyPendingRoute,
+  LegalBotPrivacyRoute: LegalBotPrivacyRoute,
+  LegalBotTermsRoute: LegalBotTermsRoute,
+  LegalIntelligencePrivacyRoute: LegalIntelligencePrivacyRoute,
+  LegalIntelligenceTermsRoute: LegalIntelligenceTermsRoute,
+  LegalOrbitPrivacyRoute: LegalOrbitPrivacyRoute,
+  LegalOrbitTermsRoute: LegalOrbitTermsRoute,
+  LegalPortalPrivacyRoute: LegalPortalPrivacyRoute,
+  LegalPortalTermsRoute: LegalPortalTermsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

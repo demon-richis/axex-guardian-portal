@@ -4,6 +4,7 @@ import type { getDb } from "./db/client.server";
 import { auditLogs, suspiciousAttempts, verifyTokens } from "./db/schema.ts";
 import { ensureVerificationState } from "./verification-state.server.ts";
 import { verifyTurnstile } from "./turnstile.server.ts";
+import type { TrapSignals } from "./verification-callback-body.ts";
 import {
   cooldownSecondsForAttempt,
   policyForVerificationLevel,
@@ -31,6 +32,7 @@ export type ChallengeSubmission = {
   failureReason?: "WRONG_ANSWER" | "TIMEOUT" | "BOT_DETECTED" | "VPN_BLOCKED" | undefined;
   honeypotTriggered?: boolean | undefined;
   honeypot?: string | undefined;
+  trapSignals?: TrapSignals | undefined;
   vpnDetected?: boolean | undefined;
   vpnType?: string | null | undefined;
   observedIp: string;
@@ -58,6 +60,13 @@ export type SubmissionResult = {
   cooldownUntil?: string | null;
   failureReason?: string | null;
   locked?: boolean;
+  honeypotScore?: number;
+  honeypotReasons?: string[];
+  honeypotBand?: "none" | "flag" | "act";
+  honeypotShadow?: boolean;
+  botDetected?: boolean;
+  honeypotTerminal?: boolean;
+  terminal?: boolean;
   idempotent?: boolean;
   error?: string;
   httpStatus?: number;
@@ -103,6 +112,7 @@ export async function submitVerificationChallenge(
       cooldownUntil: state.cooldownUntil?.toISOString() ?? null,
       failureReason: row.failureReason,
       locked: Boolean(state.lockedAt) || state.attempts >= policy.maxAttempts,
+      honeypotShadow: policy.honeypotShadow,
       idempotent: true,
       ...(terminal && row.status === "bot_update_pending" ? { error: "bot_update_pending" } : {}),
     };
@@ -230,7 +240,20 @@ export async function submitVerificationChallenge(
   const attempts = state.attempts + 1;
   const accountAgeDays = ageInDays(row.discordId, now);
   const clickMs = input.clickMs ?? null;
-  const honeypotTriggered = Boolean(input.honeypotTriggered || input.honeypot?.trim());
+  const honeypotTriggered = Boolean(
+    input.honeypotTriggered ||
+    input.honeypot?.trim() ||
+    input.trapSignals?.trapFieldFilled?.length ||
+    input.trapSignals?.trapButtonClicked,
+  );
+  const honeypotReasons = [
+    ...(input.trapSignals?.trapFieldFilled?.length ? ["field_filled"] : []),
+    ...(input.trapSignals?.trapButtonClicked ? ["button_clicked"] : []),
+    ...(input.honeypotTriggered || input.honeypot?.trim() ? ["legacy_trigger"] : []),
+  ];
+  const honeypotShadow = policy.honeypotShadow;
+  const honeypotScore = honeypotTriggered ? 0 : 0;
+  const honeypotBand = honeypotTriggered ? (honeypotShadow ? "flag" : "act") : "none";
   const vpnDetected = input.isVpn || input.vpnDetected === true;
   const vpnType = input.vpnTypeDetected ?? input.vpnType ?? null;
   const botDetected = honeypotTriggered;
@@ -259,7 +282,7 @@ export async function submitVerificationChallenge(
       sharedIp: riskSignals.sharedIp || sameIpUsers >= 3,
     },
     vpnDetected,
-    honeypotTriggered,
+    honeypotTriggered: honeypotTriggered && !honeypotShadow,
     ...(input.intelligenceRecommendation !== undefined
       ? { intelligenceRecommendation: input.intelligenceRecommendation }
       : {}),
@@ -302,7 +325,7 @@ export async function submitVerificationChallenge(
                             : null;
   const flagged = Boolean(automaticReason);
   const vpnTerminal = vpnDetected && policy.vpnAction === "block";
-  const honeypotTerminal = honeypotTriggered && policy.honeypotAction !== "flag";
+  const honeypotTerminal = !honeypotShadow && honeypotTriggered && policy.honeypotAction !== "flag";
   const newAccountTerminal = newAccount && policy.newAccountAction === "block";
   const proofAccepted =
     proofCorrect &&
@@ -371,6 +394,13 @@ export async function submitVerificationChallenge(
     botDetected,
     honeypotTriggered,
     honeypotAction: policy.honeypotAction,
+    honeypotScore,
+    honeypotReasons,
+    honeypotBand,
+    honeypotShadow,
+    honeypotTerminal,
+    terminal,
+    trapSignals: input.trapSignals ?? null,
     accountAgeDays,
     clickMs,
     responseTimeMs,
@@ -533,6 +563,10 @@ export async function submitVerificationChallenge(
         passed: accepted,
         botDetected,
         honeypotTriggered,
+        honeypotShadow,
+        honeypotScore,
+        honeypotReasons,
+        honeypotBand,
         challengeId: input.challengeId,
         callbackQueued: terminal,
         level,
@@ -556,5 +590,12 @@ export async function submitVerificationChallenge(
     cooldownUntil: committedCooldownUntil?.toISOString() ?? null,
     failureReason: reason,
     locked: committedLocked,
+    botDetected,
+    honeypotTerminal,
+    terminal,
+    honeypotScore,
+    honeypotReasons,
+    honeypotBand,
+    honeypotShadow,
   };
 }

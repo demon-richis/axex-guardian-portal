@@ -22,6 +22,7 @@ export const guildConfigs = pgTable("guild_configs", {
   logChannelId: text("log_channel_id"),
   verifiedRoleId: text("verified_role_id"),
   quarantineRoleId: text("quarantine_role_id"),
+  honeypotShadow: boolean("honeypot_shadow").default(true).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });

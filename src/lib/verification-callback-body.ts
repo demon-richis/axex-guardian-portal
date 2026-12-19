@@ -1,5 +1,18 @@
 import { z } from "zod";
 
+export const TrapSignalsSchema = z
+  .object({
+    trapFieldFilled: z.array(z.string().min(1).max(40)).max(4).optional(),
+    trapButtonClicked: z.object({ isTrusted: z.boolean() }).strict().optional(),
+    webdriver: z.boolean().optional(),
+    interactionCount: z.number().int().min(0).max(100).optional(),
+    mountToSubmitMs: z.number().int().min(0).max(900_000).optional(),
+    fieldFillSpreadMs: z.number().int().min(0).max(900_000).optional(),
+  })
+  .strict();
+
+export type TrapSignals = z.infer<typeof TrapSignalsSchema>;
+
 export const verificationCallbackBody = z
   .object({
     token: z.string().min(1).max(200),
@@ -17,6 +30,7 @@ export const verificationCallbackBody = z
     timeout: z.boolean().optional(),
     honeypotTriggered: z.boolean().optional(),
     honeypot: z.string().max(200).optional(),
+    trapSignals: TrapSignalsSchema.optional(),
   })
   .strict()
   .refine(

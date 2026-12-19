@@ -35,6 +35,7 @@ const migrationFiles = [
   "0011_verification_levels.sql",
   "0012_verification_rules_acknowledgement.sql",
   "0013_active_token_guild_user_unique.sql",
+  "0014_honeypot_shadow.sql",
 ];
 
 async function applyMigration(client, name) {
@@ -339,6 +340,37 @@ test("callback request schema rejects passed=true and requires server-verifiable
   );
   assert.equal(
     verificationCallbackBody.safeParse({ token: "staging-token", passed: true }).success,
+    false,
+  );
+});
+
+test("callback schema accepts bounded trap signals and rejects unknown or oversized fields", () => {
+  const base = {
+    token: "token",
+    challengeId: "a".repeat(48),
+    turnstileToken: "proof",
+    trapSignals: {
+      trapFieldFilled: ["field_a"],
+      trapButtonClicked: { isTrusted: false },
+      webdriver: true,
+      interactionCount: 2,
+      mountToSubmitMs: 120,
+      fieldFillSpreadMs: 20,
+    },
+  };
+  assert.equal(verificationCallbackBody.safeParse(base).success, true);
+  assert.equal(
+    verificationCallbackBody.safeParse({
+      ...base,
+      trapSignals: { ...base.trapSignals, unexpected: true },
+    }).success,
+    false,
+  );
+  assert.equal(
+    verificationCallbackBody.safeParse({
+      ...base,
+      trapSignals: { trapFieldFilled: Array.from({ length: 5 }, (_, i) => `field_${i}`) },
+    }).success,
     false,
   );
 });
@@ -771,7 +803,7 @@ test("high-level tokens reject Turnstile-only proofs without consuming a failed 
 test("a triggered honeypot cannot pass and produces a locked bot callback", async () => {
   const { client, db } = await freshDb();
   try {
-    const seed = await seedToken(db);
+    const seed = await seedToken(db, { policy: { honeypotShadow: false } });
     const { challenge } = await challengeFor(db, seed.token);
     const result = await submitVerificationChallenge(
       db,
@@ -804,6 +836,41 @@ test("a triggered honeypot cannot pass and produces a locked bot callback", asyn
     assert.equal(outbox.payload.botDetected, true);
     assert.equal(outbox.payload.honeypotTriggered, true);
     assert.equal(outbox.payload.locked, true);
+  } finally {
+    await client.close();
+  }
+});
+
+test("shadow honeypot is a red flag but never blocks, locks, or becomes critical", async () => {
+  const { client, db } = await freshDb();
+  try {
+    const seed = await seedToken(db);
+    const { challenge } = await challengeFor(db, seed.token);
+    const result = await submitVerificationChallenge(
+      db,
+      submitInput(seed, challenge, "unused", {
+        trapSignals: { trapFieldFilled: ["field_a"], webdriver: true },
+        turnstileEnvironment: { NODE_ENV: "production", TURNSTILE_SECRET_KEY: "test-secret" },
+        turnstileFetch: async () =>
+          Response.json({
+            success: true,
+            action: "axex_verify",
+            hostname: "portal.test",
+            cdata: challenge.turnstileCData,
+          }),
+      }),
+    );
+    const [outbox] = await db.select().from(schema.botCallbackOutbox);
+    assert.equal(result.passed, true);
+    assert.equal(result.locked, false);
+    assert.equal(result.honeypotShadow, true);
+    assert.equal(result.honeypotTerminal, false);
+    assert.equal(result.honeypotBand, "flag");
+    assert.notEqual(result.level, "critical");
+    assert.equal(outbox.payload.honeypotShadow, true);
+    assert.equal(outbox.payload.honeypotTerminal, false);
+    assert.equal(outbox.payload.locked, false);
+    assert.equal(outbox.payload.passed, true);
   } finally {
     await client.close();
   }

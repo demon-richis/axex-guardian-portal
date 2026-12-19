@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import type { TrapSignals } from "../lib/verification-callback-body";
 
 import { SiteFooter } from "../lib/site-footer";
 
@@ -734,6 +735,7 @@ function VerifyPage() {
       clickMs: number,
       honeypotTriggered = false,
       orbitFailure = false,
+      trapSignals?: TrapSignals,
     ) => {
       console.log("[verify] Submitting Turnstile proof:", { honeypotTriggered });
       if (demoMode) {
@@ -764,6 +766,7 @@ function VerifyPage() {
             discordAvatar: u?.avatar,
             clickMs,
             honeypotTriggered,
+            trapSignals,
           }),
         },
         challenge.mode === "orbit" || orbitFailure ? ORBIT_SERVER_REQUEST_TIMEOUT_MS : undefined,
@@ -801,8 +804,15 @@ function VerifyPage() {
       clickMs: number,
       honeypotTriggered = false,
       orbitFailure = false,
+      trapSignals?: TrapSignals,
     ): Promise<"retry" | void> => {
-      const result = await submitAttempt(turnstileToken, clickMs, honeypotTriggered, orbitFailure);
+      const result = await submitAttempt(
+        turnstileToken,
+        clickMs,
+        honeypotTriggered,
+        orbitFailure,
+        trapSignals,
+      );
       if (result?.success && result.passed) {
         console.log("[verify] Server accepted the challenge proof");
         if (result.status === "pending_review") {
@@ -1522,10 +1532,16 @@ function Captcha({
     clickMs: number,
     honeypotTriggered?: boolean,
     orbitFailure?: boolean,
+    trapSignals?: TrapSignals,
   ) => Promise<"retry" | void>;
   onTurnstileError?: (code: string) => void;
 }) {
   const honeypotTriggered = useRef(false);
+  const trapMountedAt = useRef(Date.now());
+  const trapInteractionCount = useRef(0);
+  const trapFilledAt = useRef<number[]>([]);
+  const trapFilledNames = useRef<string[]>([]);
+  const trapButtonClicked = useRef<{ isTrusted: boolean } | undefined>(undefined);
   const [challengeExpired, setChallengeExpired] = useState(false);
   const [retryRequired, setRetryRequired] = useState(false);
   const widgetRef = useRef<HTMLDivElement>(null);
@@ -1533,6 +1549,31 @@ function Captcha({
   const orbitWidgetRef = useRef<{ destroy: () => void } | null>(null);
   const startedAt = useRef(Date.now());
   const done = useRef(false);
+  const trapSignals = useCallback(
+    (): TrapSignals => ({
+      ...(trapFilledNames.current.length
+        ? { trapFieldFilled: [...new Set(trapFilledNames.current)].slice(0, 4) }
+        : {}),
+      ...(trapButtonClicked.current ? { trapButtonClicked: trapButtonClicked.current } : {}),
+      webdriver: typeof navigator !== "undefined" && navigator.webdriver === true,
+      interactionCount: Math.min(100, trapInteractionCount.current),
+      mountToSubmitMs: Math.min(900_000, Math.max(0, Date.now() - trapMountedAt.current)),
+      ...(trapFilledAt.current.length > 1
+        ? {
+            fieldFillSpreadMs: Math.min(
+              900_000,
+              Math.max(...trapFilledAt.current) - Math.min(...trapFilledAt.current),
+            ),
+          }
+        : {}),
+    }),
+    [],
+  );
+  const submitWithTrapSignals = useCallback(
+    (proof: string, clickMs: number, orbitFailure = false) =>
+      onSubmit(proof, clickMs, honeypotTriggered.current, orbitFailure, trapSignals()),
+    [onSubmit, trapSignals],
+  );
 
   const avatar = user.avatar
     ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`
@@ -1571,13 +1612,11 @@ function Captcha({
               if (done.current) return;
               done.current = true;
               setRetryRequired(false);
-              void onSubmit(proof, Date.now() - startedAt.current, honeypotTriggered.current).then(
-                (result) => {
-                  if (result !== "retry") return;
-                  done.current = false;
-                  setRetryRequired(true);
-                },
-              );
+              void submitWithTrapSignals(proof, Date.now() - startedAt.current).then((result) => {
+                if (result !== "retry") return;
+                done.current = false;
+                setRetryRequired(true);
+              });
             },
             onFail: (reason: string) => {
               if (reason === "cancelled") {
@@ -1586,7 +1625,7 @@ function Captcha({
               }
               if (done.current) return;
               done.current = true;
-              void onSubmit("", Date.now() - startedAt.current, honeypotTriggered.current, true);
+              void submitWithTrapSignals("", Date.now() - startedAt.current, true);
             },
             onError: () => onTurnstileError?.("orbit_service_unavailable"),
             onHelp: () => setRetryRequired(true),
@@ -1619,16 +1658,14 @@ function Captcha({
             done.current = true;
             setChallengeExpired(false);
             setRetryRequired(false);
-            void onSubmit(token, Date.now() - startedAt.current, honeypotTriggered.current).then(
-              (result) => {
-                if (result !== "retry") return;
-                done.current = false;
-                setRetryRequired(true);
-                if (widgetId.current && turnstile.reset) {
-                  turnstile.reset(widgetId.current);
-                }
-              },
-            );
+            void submitWithTrapSignals(token, Date.now() - startedAt.current).then((result) => {
+              if (result !== "retry") return;
+              done.current = false;
+              setRetryRequired(true);
+              if (widgetId.current && turnstile.reset) {
+                turnstile.reset(widgetId.current);
+              }
+            });
           },
           "expired-callback": () => {
             if (done.current) return;
@@ -1663,7 +1700,7 @@ function Captcha({
     challenge.mode,
     challenge.turnstileCData,
     demoMode,
-    onSubmit,
+    submitWithTrapSignals,
     onTurnstileError,
     orbitBaseUrl,
     siteKey,
@@ -1674,41 +1711,57 @@ function Captcha({
     <motion.div className="space-y-4">
       <div
         aria-hidden="true"
+        inert
         className="pointer-events-none absolute -left-[10000px] top-auto h-px w-px overflow-hidden"
+        data-trap-container="true"
       >
-        <label htmlFor="website_url">Website</label>
         <input
-          id="website_url"
-          name="website_url"
-          type="url"
-          tabIndex={-1}
-          autoComplete="off"
-          onFocus={() => {
-            honeypotTriggered.current = true;
-          }}
-          onChange={() => {
-            honeypotTriggered.current = true;
-          }}
-        />
-        <label htmlFor="company_name">Company</label>
-        <input
-          id="company_name"
-          name="company_name"
+          id="trap-field-a"
+          name="field_a"
           type="text"
           tabIndex={-1}
-          autoComplete="organization"
-          onFocus={() => {
-            honeypotTriggered.current = true;
+          autoComplete="off"
+          data-lpignore="true"
+          data-1p-ignore="true"
+          data-form-type="other"
+          onInput={(event) => {
+            const value = event.currentTarget.value;
+            trapInteractionCount.current += 1;
+            if (value.trim()) {
+              honeypotTriggered.current = true;
+              if (!trapFilledNames.current.includes(event.currentTarget.name))
+                trapFilledNames.current.push(event.currentTarget.name);
+              trapFilledAt.current.push(Date.now());
+            }
           }}
-          onChange={() => {
-            honeypotTriggered.current = true;
+        />
+        <input
+          id="trap-field-b"
+          name="field_b"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          data-lpignore="true"
+          data-1p-ignore="true"
+          data-form-type="other"
+          onInput={(event) => {
+            const value = event.currentTarget.value;
+            trapInteractionCount.current += 1;
+            if (value.trim()) {
+              honeypotTriggered.current = true;
+              if (!trapFilledNames.current.includes(event.currentTarget.name))
+                trapFilledNames.current.push(event.currentTarget.name);
+              trapFilledAt.current.push(Date.now());
+            }
           }}
         />
         <button
           type="button"
           tabIndex={-1}
-          onClick={() => {
+          onClick={(event) => {
+            trapInteractionCount.current += 1;
             honeypotTriggered.current = true;
+            trapButtonClicked.current = { isTrusted: event.isTrusted };
           }}
         >
           Skip verification
@@ -1748,7 +1801,7 @@ function Captcha({
         </p>
         <p className="mt-1.5 text-sm text-foreground">Complete the security check to continue.</p>
         {demoMode ? (
-          <PrimaryButton onClick={() => void onSubmit("dev-bypass", 0, honeypotTriggered.current)}>
+          <PrimaryButton onClick={() => void submitWithTrapSignals("dev-bypass", 0)}>
             Complete demo verification
           </PrimaryButton>
         ) : challenge.mode === "orbit" && orbitBaseUrl ? (

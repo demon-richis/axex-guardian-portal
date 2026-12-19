@@ -70,6 +70,7 @@ export function classifyVerificationLevel(input: {
   riskSignals: RiskSignals;
   vpnDetected: boolean;
   honeypotTriggered?: boolean;
+  honeypotShadow?: boolean;
   intelligenceRecommendation?: string | null;
   allowAuto?: boolean;
   autoCandidate?: boolean;
@@ -78,8 +79,10 @@ export function classifyVerificationLevel(input: {
   const { riskSignals } = input;
   const defaultAvatar = riskSignals.defaultAvatar === true;
   const vpn = input.vpnDetected || riskSignals.vpnFlag === true;
+  const honeypotIsActing = input.honeypotTriggered === true && input.honeypotShadow !== true;
+  const honeypotIsFlag = input.honeypotTriggered === true;
   const hardCritical =
-    input.honeypotTriggered === true ||
+    honeypotIsActing ||
     riskSignals.confirmedAltOfBanned === true ||
     riskSignals.knownBadIp === true ||
     riskSignals.blocklistHit === true;
@@ -107,7 +110,7 @@ export function classifyVerificationLevel(input: {
   const escalated = maxVerificationLevel(detectedLevel, baseLevel);
   const hasRedFlag =
     vpn ||
-    input.honeypotTriggered === true ||
+    honeypotIsFlag ||
     riskSignals.confirmedAltOfBanned === true ||
     riskSignals.flaggedUserAlt === true ||
     riskSignals.raidBurst === true ||

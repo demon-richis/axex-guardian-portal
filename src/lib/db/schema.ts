@@ -81,6 +81,9 @@ export const verifyTokens = pgTable(
     completedAt: timestamp("completed_at", { withTimezone: true }),
   },
   (table) => [
+    uniqueIndex("verify_tokens_active_guild_user_unique_idx")
+      .on(table.guildId, table.userId)
+      .where(sql`${table.status} in ('pending', 'bot_update_pending')`),
     uniqueIndex("verify_tokens_reference_id_unique_idx")
       .on(table.referenceId)
       .where(sql`${table.referenceId} is not null`),

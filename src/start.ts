@@ -7,12 +7,11 @@ import { validateOrbitConfiguration } from "./lib/orbit-config";
 
 if (import.meta.env.SSR) {
   validateRuntimeEnvironment();
-  void Promise.all([
-    import("./lib/db/client.server"),
-    import("./lib/verification-policy-schema.server"),
-  ]).then(([{ getDb }, { warnIfVerificationPolicySchemaMissing }]) =>
-    warnIfVerificationPolicySchemaMissing(getDb),
-  );
+  const { ensureDatabaseSchema, getDb } = await import("./lib/db/client.server");
+  await ensureDatabaseSchema();
+  const { warnIfVerificationPolicySchemaMissing } =
+    await import("./lib/verification-policy-schema.server");
+  await warnIfVerificationPolicySchemaMissing(getDb);
 
   if (process.env["BOT_WEBHOOK_URL"]) {
     console.log("[portal] Bot verification callback configured");

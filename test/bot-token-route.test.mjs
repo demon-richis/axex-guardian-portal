@@ -23,6 +23,7 @@ const migrationFiles = [
   "0010_audit_logs_ip_window.sql",
   "0011_verification_levels.sql",
   "0012_verification_rules_acknowledgement.sql",
+  "0013_active_token_guild_user_unique.sql",
 ];
 const TEST_API_KEY = "unit-test-api-key-only";
 
@@ -337,6 +338,122 @@ test("an outdated schema produces a reproducible SQLSTATE and active-lookup stag
     assert.match(diagnostic, /verification_state_lookup/);
     assert.match(diagnostic, /"sqlState":"42P01"/);
     assert.doesNotMatch(diagnostic, /mock-token-123|123456789012345678/);
+  } finally {
+    await client.close();
+  }
+});
+
+test("concurrent duplicate issuance returns one active token and one durable state row", async () => {
+  const { client, db } = await freshDb();
+  try {
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, (_, index) =>
+        handleBotTokenRequest(
+          validRequest({ token: `concurrent-token-${index}` }),
+          dependencies(db),
+        ),
+      ),
+    );
+    assert.ok(responses.every((response) => response.status === 200));
+    const payloads = await Promise.all(responses.map((response) => response.json()));
+    assert.equal(new Set(payloads.map((payload) => payload.token)).size, 1);
+    assert.equal((await db.select().from(schema.verifyTokens)).length, 1);
+    assert.equal((await db.select().from(schema.verificationState)).length, 1);
+  } finally {
+    await client.close();
+  }
+});
+
+test("atomic issuance rolls back token creation when its statement fails and a retry succeeds", async () => {
+  const { client, db } = await freshDb();
+  try {
+    let fail = true;
+    const failingDb = {
+      ...db,
+      execute: async (...args) => {
+        if (fail) {
+          fail = false;
+          throw new Error("simulated atomic statement failure");
+        }
+        return db.execute(...args);
+      },
+    };
+    const first = await handleBotTokenRequest(
+      validRequest({ token: "atomic-retry-token" }),
+      dependencies(failingDb),
+    );
+    assert.equal(first.status, 500);
+    assert.equal((await db.select().from(schema.verifyTokens)).length, 0);
+    assert.equal((await db.select().from(schema.verificationState)).length, 0);
+
+    const retry = await handleBotTokenRequest(
+      validRequest({ token: "atomic-retry-token" }),
+      dependencies(db),
+    );
+    assert.equal(retry.status, 200);
+    assert.equal((await db.select().from(schema.verifyTokens)).length, 1);
+    assert.equal((await db.select().from(schema.verificationState)).length, 1);
+  } finally {
+    await client.close();
+  }
+});
+
+test("state persistence failure rolls back the token and permits a later retry", async () => {
+  const { client, db } = await freshDb();
+  try {
+    await client.exec(`
+      CREATE FUNCTION fail_verification_state_insert() RETURNS trigger AS $$
+      BEGIN RAISE EXCEPTION 'simulated state persistence failure'; END;
+      $$ LANGUAGE plpgsql;
+      CREATE TRIGGER fail_verification_state_insert
+      BEFORE INSERT ON verification_state
+      FOR EACH ROW EXECUTE FUNCTION fail_verification_state_insert();
+    `);
+    const failed = await handleBotTokenRequest(
+      validRequest({ token: "state-retry-token" }),
+      dependencies(db),
+    );
+    assert.equal(failed.status, 500);
+    assert.equal((await db.select().from(schema.verifyTokens)).length, 0);
+    assert.equal((await db.select().from(schema.verificationState)).length, 0);
+
+    await client.exec(
+      "DROP TRIGGER fail_verification_state_insert ON verification_state; DROP FUNCTION fail_verification_state_insert();",
+    );
+    const retry = await handleBotTokenRequest(
+      validRequest({ token: "state-retry-token" }),
+      dependencies(db),
+    );
+    assert.equal(retry.status, 200);
+    assert.equal((await db.select().from(schema.verifyTokens)).length, 1);
+    assert.equal((await db.select().from(schema.verificationState)).length, 1);
+  } finally {
+    await client.close();
+  }
+});
+
+test("expired active tokens are retired before a new issuance, while an active token is reused", async () => {
+  const { client, db } = await freshDb();
+  try {
+    const expired = new Date(Date.now() - 60_000);
+    await db.insert(schema.verifyTokens).values({
+      token: "expired-active-token",
+      userId: "123456789012345678",
+      guildId: "234567890123456789",
+      guildName: "Isolated Test Guild",
+      expiresAt: expired,
+      status: "pending",
+      referenceId: "AX-EXPIRED-ACTIVE-000000000000000000000000",
+    });
+    const response = await handleBotTokenRequest(
+      validRequest({ token: "replacement-after-expiry" }),
+      dependencies(db),
+    );
+    assert.equal(response.status, 200);
+    const rows = await db.select().from(schema.verifyTokens);
+    assert.equal(rows.length, 2);
+    assert.equal(rows.find((row) => row.token === "expired-active-token")?.status, "expired");
+    assert.equal((await response.json()).token, "replacement-after-expiry");
   } finally {
     await client.close();
   }

@@ -1,7 +1,9 @@
 import "dotenv/config";
 
+import { resolve } from "node:path";
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
+import { migrate } from "drizzle-orm/neon-http/migrator";
 import * as schema from "./schema.ts";
 
 export { clientIp } from "../client-ip.server.ts";
@@ -10,6 +12,23 @@ export function getDb() {
   const url = process.env["DATABASE_URL"];
   if (!url) throw new Error("DATABASE_URL is not configured");
   return drizzle(neon(url), { schema });
+}
+
+/**
+ * Apply every committed Drizzle migration before the SSR server accepts traffic.
+ * Neon HTTP does not support transactions, so Drizzle applies migrations in its
+ * supported statement-by-statement mode; a failed migration stops startup.
+ */
+export async function ensureDatabaseSchema(): Promise<boolean> {
+  if (!process.env["DATABASE_URL"]) {
+    console.warn("[portal] DATABASE_URL is not configured; database migrations are skipped");
+    return false;
+  }
+
+  const migrationsFolder = resolve(process.env["DRIZZLE_MIGRATIONS_FOLDER"] ?? "drizzle");
+  await migrate(getDb(), { migrationsFolder });
+  console.log(`[portal] Database schema is ready (migrations: ${migrationsFolder})`);
+  return true;
 }
 
 export function snowflakeToDate(id: string): Date {

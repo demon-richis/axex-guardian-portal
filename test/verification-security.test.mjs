@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, lt } from "drizzle-orm";
 import * as schema from "../src/lib/db/schema.ts";
 import { issueVerificationChallenge } from "../src/lib/verification-challenge.server.ts";
 import { submitVerificationChallenge } from "../src/lib/verification-submit.server.ts";
@@ -34,6 +34,7 @@ const migrationFiles = [
   "0010_audit_logs_ip_window.sql",
   "0011_verification_levels.sql",
   "0012_verification_rules_acknowledgement.sql",
+  "0013_active_token_guild_user_unique.sql",
 ];
 
 async function applyMigration(client, name) {
@@ -57,6 +58,7 @@ async function seedToken(
     token = `test-${Math.random().toString(16).slice(2)}`,
     referenceId = `AX-${Math.random().toString(16).slice(2, 10).toUpperCase().padEnd(8, "0")}`,
     userId,
+    guildId = "test-guild",
     now = new Date(),
     expiresInMs = 60 * 60 * 1000,
     discordId = snowflakeFrom(new Date(now.getTime() - 30 * 86_400_000)),
@@ -66,10 +68,24 @@ async function seedToken(
   } = {},
 ) {
   const targetUserId = userId ?? discordId;
+  const cleanupNow = new Date();
+  if (expiresInMs > 0) {
+    await db
+      .update(schema.verifyTokens)
+      .set({ status: "expired" })
+      .where(
+        and(
+          eq(schema.verifyTokens.guildId, guildId),
+          eq(schema.verifyTokens.userId, targetUserId),
+          lt(schema.verifyTokens.expiresAt, cleanupNow),
+          inArray(schema.verifyTokens.status, ["pending", "bot_update_pending"]),
+        ),
+      );
+  }
   await db.insert(schema.verifyTokens).values({
     token,
     userId: targetUserId,
-    guildId: "test-guild",
+    guildId,
     guildName: "Isolated Test Guild",
     expiresAt: new Date(now.getTime() + expiresInMs),
     used: false,
@@ -390,6 +406,7 @@ test("OAuth identity must equal the bot-issued Discord user and cannot be reboun
     const expiredSeed = await seedToken(db, {
       token: "expired-oauth-token",
       userId: targetId,
+      guildId: "expired-oauth-guild",
       discordId: null,
       now: new Date(Date.now() - 2 * 60 * 60 * 1000),
     });
@@ -403,6 +420,7 @@ test("OAuth identity must equal the bot-issued Discord user and cannot be reboun
     const usedSeed = await seedToken(db, {
       token: "used-oauth-token",
       userId: targetId,
+      guildId: "used-oauth-guild",
     });
     await db
       .update(schema.verifyTokens)
@@ -418,6 +436,7 @@ test("OAuth identity must equal the bot-issued Discord user and cannot be reboun
     const legacyMismatch = await seedToken(db, {
       token: "legacy-mismatched-oauth",
       userId: targetId,
+      guildId: "legacy-mismatch-oauth-guild",
       discordId: "999999999999999999",
     });
     const noChallenge = await issueVerificationChallenge(db, legacyMismatch.token);

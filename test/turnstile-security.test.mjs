@@ -30,6 +30,7 @@ const migrationFiles = [
   "0010_audit_logs_ip_window.sql",
   "0011_verification_levels.sql",
   "0012_verification_rules_acknowledgement.sql",
+  "0013_active_token_guild_user_unique.sql",
 ];
 const context = {
   token: "verification-token",

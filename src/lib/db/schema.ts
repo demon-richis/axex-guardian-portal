@@ -23,6 +23,10 @@ export const guildConfigs = pgTable("guild_configs", {
   verifiedRoleId: text("verified_role_id"),
   quarantineRoleId: text("quarantine_role_id"),
   honeypotShadow: boolean("honeypot_shadow").default(true).notNull(),
+  honeypotSensitivity: text("honeypot_sensitivity")
+    .$type<"low" | "medium" | "high">()
+    .default("medium")
+    .notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -202,6 +206,11 @@ export const suspiciousAttempts = pgTable(
     lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }).defaultNow(),
     autoBanned: boolean("auto_banned").default(false).notNull(),
     reason: text("reason"),
+    honeypotScore: integer("honeypot_score"),
+    honeypotReasons: jsonb("honeypot_reasons").$type<string[]>(),
+    honeypotBand: text("honeypot_band"),
+    honeypotShadow: boolean("honeypot_shadow"),
+    honeypotEffectiveAction: text("honeypot_effective_action"),
   },
   (table) => [
     uniqueIndex("suspicious_attempts_guild_user_idx").on(table.guildId, table.userId),

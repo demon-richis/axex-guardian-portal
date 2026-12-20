@@ -5,6 +5,7 @@ import { verifyTokens } from "./db/schema.ts";
 import { ensureVerificationState } from "./verification-state.server.ts";
 import { turnstileContext } from "./turnstile.server.ts";
 import { policyForVerificationLevel } from "./verification-policy.server.ts";
+import { deriveTrapNames } from "./honeypot-score.server.ts";
 
 type PortalDb = ReturnType<typeof getDb>;
 
@@ -12,6 +13,7 @@ type PublicChallenge = {
   challengeId: string;
   expiresAt: string;
   turnstileCData: string;
+  trapNames: string[];
 };
 
 type ChallengeResult =
@@ -49,6 +51,7 @@ function publicChallenge(row: {
     challengeId: row.challengeId,
     expiresAt: row.challengeExpiresAt.toISOString(),
     turnstileCData: turnstileContext(row.token, row.discordId, row.guildId, row.challengeId),
+    trapNames: deriveTrapNames(row.token),
   };
 }
 
@@ -129,6 +132,7 @@ export async function issueVerificationChallenge(
         challengeId,
         expiresAt: challengeExpiresAt.toISOString(),
         turnstileCData: turnstileContext(token, row.discordId, row.guildId, challengeId),
+        trapNames: deriveTrapNames(token),
       },
       level: row.level,
     };

@@ -10,6 +10,7 @@ const Body = z.object({
   logChannelId: z.string().max(40).nullable().optional(),
   verifiedRoleId: z.string().max(40).nullable().optional(),
   quarantineRoleId: z.string().max(40).nullable().optional(),
+  honeypotSensitivity: z.enum(["low", "medium", "high"]).optional(),
 });
 
 export const Route = createFileRoute("/api/guild/register")({
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/api/guild/register")({
               logChannelId: parsed.data.logChannelId ?? null,
               verifiedRoleId: parsed.data.verifiedRoleId ?? null,
               quarantineRoleId: parsed.data.quarantineRoleId ?? null,
+              honeypotSensitivity: parsed.data.honeypotSensitivity ?? "medium",
             })
             .onConflictDoUpdate({
               target: guildConfigs.guildId,
@@ -53,6 +55,7 @@ export const Route = createFileRoute("/api/guild/register")({
                 logChannelId: parsed.data.logChannelId ?? null,
                 verifiedRoleId: parsed.data.verifiedRoleId ?? null,
                 quarantineRoleId: parsed.data.quarantineRoleId ?? null,
+                honeypotSensitivity: parsed.data.honeypotSensitivity ?? "medium",
                 updatedAt: new Date(),
               },
             })

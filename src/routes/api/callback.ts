@@ -161,6 +161,7 @@ export const Route = createFileRoute("/api/callback")({
             honeypotTriggered: parsed.data.honeypotTriggered,
             honeypot: parsed.data.honeypot,
             trapSignals: parsed.data.trapSignals,
+            trapValues: parsed.data.trapValues,
             vpnDetected: parsed.data.vpnDetected,
             vpnType: parsed.data.vpnType,
             observedIp,

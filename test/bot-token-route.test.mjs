@@ -25,6 +25,7 @@ const migrationFiles = [
   "0012_verification_rules_acknowledgement.sql",
   "0013_active_token_guild_user_unique.sql",
   "0014_honeypot_shadow.sql",
+  "0015_honeypot_sensitivity.sql",
 ];
 const TEST_API_KEY = "unit-test-api-key-only";
 
@@ -144,6 +145,7 @@ test("token creation stores the validated policy on the token and verification s
       cooldownsSeconds: [60, 3600],
       vpnAction: "flag",
       honeypotAction: "ban",
+      honeypotSensitivity: "medium",
       honeypotShadow: true,
       newAccountDays: 14,
       newAccountAction: "review_flag",

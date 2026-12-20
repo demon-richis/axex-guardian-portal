@@ -4,7 +4,12 @@ import type { getDb } from "./db/client.server";
 import { auditLogs, suspiciousAttempts, verifyTokens } from "./db/schema.ts";
 import { ensureVerificationState } from "./verification-state.server.ts";
 import { verifyTurnstile } from "./turnstile.server.ts";
-import type { TrapSignals } from "./verification-callback-body.ts";
+import type { TrapSignals, TrapValues } from "./verification-callback-body.ts";
+import {
+  deriveTrapNames,
+  effectiveHoneypotAction,
+  scoreHoneypot,
+} from "./honeypot-score.server.ts";
 import {
   cooldownSecondsForAttempt,
   policyForVerificationLevel,
@@ -33,6 +38,7 @@ export type ChallengeSubmission = {
   honeypotTriggered?: boolean | undefined;
   honeypot?: string | undefined;
   trapSignals?: TrapSignals | undefined;
+  trapValues?: TrapValues | undefined;
   vpnDetected?: boolean | undefined;
   vpnType?: string | null | undefined;
   observedIp: string;
@@ -64,6 +70,7 @@ export type SubmissionResult = {
   honeypotReasons?: string[];
   honeypotBand?: "none" | "flag" | "act";
   honeypotShadow?: boolean;
+  honeypotEffectiveAction?: "flag" | "quarantine" | "kick" | "ban";
   botDetected?: boolean;
   honeypotTerminal?: boolean;
   terminal?: boolean;
@@ -238,25 +245,44 @@ export async function submitVerificationChallenge(
   }
   const orbitTerminal = proofError === "orbit_failed" || proofError === "orbit_invalid";
   const attempts = state.attempts + 1;
-  const accountAgeDays = ageInDays(row.discordId, now);
   const clickMs = input.clickMs ?? null;
-  const honeypotTriggered = Boolean(
-    input.honeypotTriggered ||
-    input.honeypot?.trim() ||
-    input.trapSignals?.trapFieldFilled?.length ||
-    input.trapSignals?.trapButtonClicked,
+  const expectedTrapNames = deriveTrapNames(input.token);
+  const authoritativeTrapValues = Object.entries(input.trapValues ?? {}).filter(
+    ([name, value]) => expectedTrapNames.includes(name) && value.trim().length > 0,
   );
-  const honeypotReasons = [
-    ...(input.trapSignals?.trapFieldFilled?.length ? ["field_filled"] : []),
-    ...(input.trapSignals?.trapButtonClicked ? ["button_clicked"] : []),
-    ...(input.honeypotTriggered || input.honeypot?.trim() ? ["legacy_trigger"] : []),
-  ];
-  const honeypotShadow = policy.honeypotShadow;
-  const honeypotScore = honeypotTriggered ? 0 : 0;
-  const honeypotBand = honeypotTriggered ? (honeypotShadow ? "flag" : "act") : "none";
+  const serverTimingStart = row.challengeIssuedAt;
+  const tooFast = Boolean(serverTimingStart && now.getTime() - serverTimingStart.getTime() < 800);
   const vpnDetected = input.isVpn || input.vpnDetected === true;
   const vpnType = input.vpnTypeDetected ?? input.vpnType ?? null;
-  const botDetected = honeypotTriggered;
+  const accountAgeDays = ageInDays(row.discordId, now);
+  const newAccount = accountAgeDays < policy.newAccountDays;
+  const scoreResult = scoreHoneypot(
+    {
+      trapFieldCount: authoritativeTrapValues.length,
+      ...(input.trapSignals?.trapButtonClicked
+        ? { trapButtonTrusted: input.trapSignals.trapButtonClicked.isTrusted }
+        : {}),
+      webdriver: input.trapSignals?.webdriver === true,
+      tooFast,
+      ...(input.trapSignals?.interactionCount !== undefined
+        ? { interactionCount: input.trapSignals.interactionCount }
+        : {}),
+      fillSpreadTiny:
+        (input.trapSignals?.fieldFillSpreadMs ?? Infinity) < 100 &&
+        authoritativeTrapValues.length >= 2,
+      legacyClientFlag: Boolean(input.honeypotTriggered || input.honeypot?.trim()),
+      vpn: vpnDetected,
+      newAccount,
+    },
+    policy.honeypotSensitivity,
+  );
+  const honeypotScore = scoreResult.score;
+  const honeypotReasons = scoreResult.reasons;
+  const honeypotBand = scoreResult.band;
+  const honeypotShadow = policy.honeypotShadow;
+  const honeypotTriggered = honeypotBand !== "none";
+  const honeypotEffectiveAction = effectiveHoneypotAction(policy.honeypotAction, honeypotScore);
+  const botDetected = honeypotBand === "act" && !honeypotShadow;
   const sameIpUsers = input.observedIp
     ? Number(
         (
@@ -282,7 +308,8 @@ export async function submitVerificationChallenge(
       sharedIp: riskSignals.sharedIp || sameIpUsers >= 3,
     },
     vpnDetected,
-    honeypotTriggered: honeypotTriggered && !honeypotShadow,
+    honeypotTriggered: !honeypotShadow && honeypotBand !== "none",
+    honeypotBand,
     ...(input.intelligenceRecommendation !== undefined
       ? { intelligenceRecommendation: input.intelligenceRecommendation }
       : {}),
@@ -295,37 +322,39 @@ export async function submitVerificationChallenge(
       .set({ level })
       .where(and(eq(verifyTokens.token, input.token), eq(verifyTokens.used, false)));
   }
-  const newAccount = accountAgeDays < policy.newAccountDays;
   const automaticReason = riskSignals.confirmedAltOfBanned
     ? "Confirmed banned-user alt"
     : riskSignals.knownBadIp
       ? "Known-bad IP"
       : riskSignals.blocklistHit
         ? "Blocklist hit"
-        : honeypotTriggered
+        : botDetected
           ? "Hidden verification trap activated"
-          : riskSignals.flaggedUserAlt
-            ? "Flagged-user alt"
-            : riskSignals.raidBurst
-              ? "Raid burst active"
-              : level === "high" && row.level !== "high"
-                ? "High-assurance verification is unavailable"
-                : input.networkFlagged
-                  ? (input.networkFlagReason ?? "Network check unavailable")
-                  : vpnDetected
-                    ? "VPN or proxy detected"
-                    : riskSignals.suspiciousUsername
-                      ? "Suspicious username"
-                      : riskSignals.sharedIp || sameIpUsers >= 3
-                        ? "Shared IP used by multiple users"
-                        : newAccount
-                          ? "New Discord account"
-                          : attempts >= 2
-                            ? "Repeated verification attempt"
-                            : null;
+          : !honeypotShadow && honeypotBand === "flag"
+            ? (honeypotReasons[0] ?? "legacy_client_flag")
+            : riskSignals.flaggedUserAlt
+              ? "Flagged-user alt"
+              : riskSignals.raidBurst
+                ? "Raid burst active"
+                : level === "high" && row.level !== "high"
+                  ? "High-assurance verification is unavailable"
+                  : input.networkFlagged
+                    ? (input.networkFlagReason ?? "Network check unavailable")
+                    : vpnDetected
+                      ? "VPN or proxy detected"
+                      : riskSignals.suspiciousUsername
+                        ? "Suspicious username"
+                        : riskSignals.sharedIp || sameIpUsers >= 3
+                          ? "Shared IP used by multiple users"
+                          : newAccount
+                            ? "New Discord account"
+                            : attempts >= 2
+                              ? "Repeated verification attempt"
+                              : null;
   const flagged = Boolean(automaticReason);
   const vpnTerminal = vpnDetected && policy.vpnAction === "block";
-  const honeypotTerminal = !honeypotShadow && honeypotTriggered && policy.honeypotAction !== "flag";
+  const honeypotTerminal =
+    !honeypotShadow && honeypotBand === "act" && honeypotEffectiveAction !== "flag";
   const newAccountTerminal = newAccount && policy.newAccountAction === "block";
   const proofAccepted =
     proofCorrect &&
@@ -361,15 +390,17 @@ export async function submitVerificationChallenge(
   const committedLocked = accepted ? false : locked;
   const event = botDetected
     ? "BOT_DETECTED"
-    : vpnDetected
-      ? "VPN_BLOCKED"
-      : finalPassed
-        ? "VERIFIED"
-        : reviewRequired
-          ? "REVIEW_PENDING"
-          : orbitTerminal
-            ? "ORBIT_FAILED"
-            : "WRONG_ANSWER";
+    : honeypotBand !== "none" && honeypotShadow
+      ? "BOT_DETECTED_SHADOW"
+      : vpnDetected
+        ? "VPN_BLOCKED"
+        : finalPassed
+          ? "VERIFIED"
+          : reviewRequired
+            ? "REVIEW_PENDING"
+            : orbitTerminal
+              ? "ORBIT_FAILED"
+              : "WRONG_ANSWER";
   const reason = reviewRequired
     ? "MANUAL_REVIEW_PENDING"
     : (automaticReason ??
@@ -394,6 +425,8 @@ export async function submitVerificationChallenge(
     botDetected,
     honeypotTriggered,
     honeypotAction: policy.honeypotAction,
+    honeypotEffectiveAction,
+    honeypotSensitivity: policy.honeypotSensitivity,
     honeypotScore,
     honeypotReasons,
     honeypotBand,
@@ -401,6 +434,10 @@ export async function submitVerificationChallenge(
     honeypotTerminal,
     terminal,
     trapSignals: input.trapSignals ?? null,
+    trapValues: authoritativeTrapValues.reduce<Record<string, string>>((values, [name, value]) => {
+      values[name] = value.slice(0, 200);
+      return values;
+    }, {}),
     accountAgeDays,
     clickMs,
     responseTimeMs,
@@ -524,6 +561,11 @@ export async function submitVerificationChallenge(
           accountAgeDays,
           clickMs,
           reason,
+          honeypotScore,
+          honeypotReasons,
+          honeypotBand,
+          honeypotShadow,
+          honeypotEffectiveAction,
         })
         .onConflictDoUpdate({
           target: [suspiciousAttempts.guildId, suspiciousAttempts.userId],
@@ -535,6 +577,11 @@ export async function submitVerificationChallenge(
             accountAgeDays,
             clickMs,
             reason,
+            honeypotScore,
+            honeypotReasons,
+            honeypotBand,
+            honeypotShadow,
+            honeypotEffectiveAction,
           },
         });
     } catch (error) {
@@ -567,6 +614,9 @@ export async function submitVerificationChallenge(
         honeypotScore,
         honeypotReasons,
         honeypotBand,
+        honeypotEffectiveAction,
+        honeypotSensitivity: policy.honeypotSensitivity,
+        shadow: honeypotShadow,
         challengeId: input.challengeId,
         callbackQueued: terminal,
         level,
@@ -597,5 +647,6 @@ export async function submitVerificationChallenge(
     honeypotReasons,
     honeypotBand,
     honeypotShadow,
+    honeypotEffectiveAction,
   };
 }

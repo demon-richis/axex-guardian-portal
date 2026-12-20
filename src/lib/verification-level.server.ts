@@ -71,6 +71,7 @@ export function classifyVerificationLevel(input: {
   vpnDetected: boolean;
   honeypotTriggered?: boolean;
   honeypotShadow?: boolean;
+  honeypotBand?: "none" | "flag" | "act";
   intelligenceRecommendation?: string | null;
   allowAuto?: boolean;
   autoCandidate?: boolean;
@@ -79,7 +80,10 @@ export function classifyVerificationLevel(input: {
   const { riskSignals } = input;
   const defaultAvatar = riskSignals.defaultAvatar === true;
   const vpn = input.vpnDetected || riskSignals.vpnFlag === true;
-  const honeypotIsActing = input.honeypotTriggered === true && input.honeypotShadow !== true;
+  const honeypotIsActing =
+    input.honeypotTriggered === true &&
+    input.honeypotShadow !== true &&
+    input.honeypotBand !== "flag";
   const honeypotIsFlag = input.honeypotTriggered === true;
   const hardCritical =
     honeypotIsActing ||

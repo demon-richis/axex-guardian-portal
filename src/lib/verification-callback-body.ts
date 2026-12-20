@@ -13,6 +13,11 @@ export const TrapSignalsSchema = z
 
 export type TrapSignals = z.infer<typeof TrapSignalsSchema>;
 
+export const TrapValuesSchema = z
+  .record(z.string().min(1).max(100), z.string().max(200))
+  .refine((value) => Object.keys(value).length <= 3);
+export type TrapValues = z.infer<typeof TrapValuesSchema>;
+
 export const verificationCallbackBody = z
   .object({
     token: z.string().min(1).max(200),
@@ -31,6 +36,7 @@ export const verificationCallbackBody = z
     honeypotTriggered: z.boolean().optional(),
     honeypot: z.string().max(200).optional(),
     trapSignals: TrapSignalsSchema.optional(),
+    trapValues: TrapValuesSchema.optional(),
   })
   .strict()
   .refine(

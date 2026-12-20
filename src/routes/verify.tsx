@@ -53,6 +53,7 @@ type Challenge = {
   challengeId: string;
   expiresAt: string;
   turnstileCData: string;
+  trapNames: string[];
   mode?: "managed" | "interactive" | "orbit";
   orbitBaseUrl?: string;
 };
@@ -61,6 +62,7 @@ const DEMO_CHALLENGE: Challenge = {
   challengeId: "demo-local",
   expiresAt: "",
   turnstileCData: "demo-local",
+  trapNames: ["field_a", "field_b", "trap_button"],
 };
 
 type TokenInfo = {
@@ -736,6 +738,7 @@ function VerifyPage() {
       honeypotTriggered = false,
       orbitFailure = false,
       trapSignals?: TrapSignals,
+      trapValues?: Record<string, string>,
     ) => {
       console.log("[verify] Submitting Turnstile proof:", { honeypotTriggered });
       if (demoMode) {
@@ -767,6 +770,7 @@ function VerifyPage() {
             clickMs,
             honeypotTriggered,
             trapSignals,
+            trapValues,
           }),
         },
         challenge.mode === "orbit" || orbitFailure ? ORBIT_SERVER_REQUEST_TIMEOUT_MS : undefined,
@@ -805,6 +809,7 @@ function VerifyPage() {
       honeypotTriggered = false,
       orbitFailure = false,
       trapSignals?: TrapSignals,
+      trapValues?: Record<string, string>,
     ): Promise<"retry" | void> => {
       const result = await submitAttempt(
         turnstileToken,
@@ -812,6 +817,7 @@ function VerifyPage() {
         honeypotTriggered,
         orbitFailure,
         trapSignals,
+        trapValues,
       );
       if (result?.success && result.passed) {
         console.log("[verify] Server accepted the challenge proof");
@@ -1533,6 +1539,7 @@ function Captcha({
     honeypotTriggered?: boolean,
     orbitFailure?: boolean,
     trapSignals?: TrapSignals,
+    trapValues?: Record<string, string>,
   ) => Promise<"retry" | void>;
   onTurnstileError?: (code: string) => void;
 }) {
@@ -1542,6 +1549,8 @@ function Captcha({
   const trapFilledAt = useRef<number[]>([]);
   const trapFilledNames = useRef<string[]>([]);
   const trapButtonClicked = useRef<{ isTrusted: boolean } | undefined>(undefined);
+  const trapValues = useRef<Record<string, string>>({});
+  const trapContainerRef = useRef<HTMLDivElement>(null);
   const [challengeExpired, setChallengeExpired] = useState(false);
   const [retryRequired, setRetryRequired] = useState(false);
   const widgetRef = useRef<HTMLDivElement>(null);
@@ -1570,8 +1579,22 @@ function Captcha({
     [],
   );
   const submitWithTrapSignals = useCallback(
-    (proof: string, clickMs: number, orbitFailure = false) =>
-      onSubmit(proof, clickMs, honeypotTriggered.current, orbitFailure, trapSignals()),
+    (proof: string, clickMs: number, orbitFailure = false) => {
+      const currentValues = { ...trapValues.current };
+      const inputs = trapContainerRef.current?.querySelectorAll("input") ?? [];
+      for (const input of Array.from(inputs).slice(0, 3)) {
+        currentValues[input.name] = input.value.slice(0, 200);
+      }
+      trapValues.current = currentValues;
+      return onSubmit(
+        proof,
+        clickMs,
+        honeypotTriggered.current,
+        orbitFailure,
+        trapSignals(),
+        currentValues,
+      );
+    },
     [onSubmit, trapSignals],
   );
 
@@ -1712,12 +1735,14 @@ function Captcha({
       <div
         aria-hidden="true"
         inert
+        ref={trapContainerRef}
         className="pointer-events-none absolute -left-[10000px] top-auto h-px w-px overflow-hidden"
         data-trap-container="true"
       >
         <input
-          id="trap-field-a"
-          name="field_a"
+          id={`trap-${challenge.trapNames[0]}`}
+          aria-label={`Verification field ${challenge.trapNames[0]}`}
+          name={challenge.trapNames[0]}
           type="text"
           tabIndex={-1}
           autoComplete="off"
@@ -1726,6 +1751,7 @@ function Captcha({
           data-form-type="other"
           onInput={(event) => {
             const value = event.currentTarget.value;
+            trapValues.current[event.currentTarget.name] = value.slice(0, 200);
             trapInteractionCount.current += 1;
             if (value.trim()) {
               honeypotTriggered.current = true;
@@ -1736,8 +1762,9 @@ function Captcha({
           }}
         />
         <input
-          id="trap-field-b"
-          name="field_b"
+          id={`trap-${challenge.trapNames[1]}`}
+          aria-label={`Verification field ${challenge.trapNames[1]}`}
+          name={challenge.trapNames[1]}
           type="text"
           tabIndex={-1}
           autoComplete="off"
@@ -1746,6 +1773,7 @@ function Captcha({
           data-form-type="other"
           onInput={(event) => {
             const value = event.currentTarget.value;
+            trapValues.current[event.currentTarget.name] = value.slice(0, 200);
             trapInteractionCount.current += 1;
             if (value.trim()) {
               honeypotTriggered.current = true;
@@ -1757,6 +1785,9 @@ function Captcha({
         />
         <button
           type="button"
+          id={`trap-${challenge.trapNames[2]}`}
+          aria-label={`Verification action ${challenge.trapNames[2]}`}
+          data-trap-name={challenge.trapNames[2]}
           tabIndex={-1}
           onClick={(event) => {
             trapInteractionCount.current += 1;

@@ -36,6 +36,7 @@ const migrationFiles = [
   "0012_verification_rules_acknowledgement.sql",
   "0013_active_token_guild_user_unique.sql",
   "0014_honeypot_shadow.sql",
+  "0015_honeypot_sensitivity.sql",
 ];
 
 async function applyMigration(client, name) {
@@ -800,7 +801,7 @@ test("high-level tokens reject Turnstile-only proofs without consuming a failed 
   }
 });
 
-test("a triggered honeypot cannot pass and produces a locked bot callback", async () => {
+test("a legacy honeypot trigger is weak and cannot cause an act", async () => {
   const { client, db } = await freshDb();
   try {
     const seed = await seedToken(db, { policy: { honeypotShadow: false } });
@@ -829,13 +830,13 @@ test("a triggered honeypot cannot pass and produces a locked bot callback", asyn
     const [outbox] = await db.select().from(schema.botCallbackOutbox);
 
     assert.equal(result.success, true);
-    assert.equal(result.passed, false);
-    assert.equal(result.locked, true);
+    assert.equal(result.passed, true);
+    assert.equal(result.locked, false);
     assert.equal(row.status, "bot_update_pending");
-    assert.equal(outbox.payload.passed, false);
-    assert.equal(outbox.payload.botDetected, true);
+    assert.equal(outbox.payload.passed, true);
+    assert.equal(outbox.payload.botDetected, false);
     assert.equal(outbox.payload.honeypotTriggered, true);
-    assert.equal(outbox.payload.locked, true);
+    assert.equal(outbox.payload.honeypotBand, "flag");
   } finally {
     await client.close();
   }

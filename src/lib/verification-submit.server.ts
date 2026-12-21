@@ -256,6 +256,10 @@ export async function submitVerificationChallenge(
   const vpnType = input.vpnTypeDetected ?? input.vpnType ?? null;
   const accountAgeDays = ageInDays(row.discordId, now);
   const newAccount = accountAgeDays < policy.newAccountDays;
+  const legacyClientFlag =
+    input.trapSignals === undefined &&
+    input.trapValues === undefined &&
+    Boolean(input.honeypotTriggered || input.honeypot?.trim());
   const scoreResult = scoreHoneypot(
     {
       trapFieldCount: authoritativeTrapValues.length,
@@ -270,7 +274,7 @@ export async function submitVerificationChallenge(
       fillSpreadTiny:
         (input.trapSignals?.fieldFillSpreadMs ?? Infinity) < 100 &&
         authoritativeTrapValues.length >= 2,
-      legacyClientFlag: Boolean(input.honeypotTriggered || input.honeypot?.trim()),
+      legacyClientFlag,
       vpn: vpnDetected,
       newAccount,
     },

@@ -25,6 +25,7 @@ import { Route as LegalDataRequestsRouteImport } from './routes/legal/data-reque
 import { Route as ApiAuditGuildIdRouteImport } from './routes/api/audit.$guildId'
 import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth.callback'
 import { Route as ApiAuthDiscordRouteImport } from './routes/api/auth.discord'
+import { Route as ApiBotHoneypotReleaseRouteImport } from './routes/api/bot.honeypot-release'
 import { Route as ApiBotOutboxRouteImport } from './routes/api/bot.outbox'
 import { Route as ApiBotReleaseRouteImport } from './routes/api/bot.release'
 import { Route as ApiBotTokenRouteImport } from './routes/api/bot.token'
@@ -122,6 +123,11 @@ const ApiAuthCallbackRoute = ApiAuthCallbackRouteImport.update({
 const ApiAuthDiscordRoute = ApiAuthDiscordRouteImport.update({
   id: '/api/auth/discord',
   path: '/api/auth/discord',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBotHoneypotReleaseRoute = ApiBotHoneypotReleaseRouteImport.update({
+  id: '/api/bot/honeypot-release',
+  path: '/api/bot/honeypot-release',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBotOutboxRoute = ApiBotOutboxRouteImport.update({
@@ -233,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/api/audit/$guildId': typeof ApiAuditGuildIdRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/discord': typeof ApiAuthDiscordRoute
+  '/api/bot/honeypot-release': typeof ApiBotHoneypotReleaseRoute
   '/api/bot/outbox': typeof ApiBotOutboxRoute
   '/api/bot/release': typeof ApiBotReleaseRoute
   '/api/bot/token': typeof ApiBotTokenRoute
@@ -269,6 +276,7 @@ export interface FileRoutesByTo {
   '/api/audit/$guildId': typeof ApiAuditGuildIdRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/discord': typeof ApiAuthDiscordRoute
+  '/api/bot/honeypot-release': typeof ApiBotHoneypotReleaseRoute
   '/api/bot/outbox': typeof ApiBotOutboxRoute
   '/api/bot/release': typeof ApiBotReleaseRoute
   '/api/bot/token': typeof ApiBotTokenRoute
@@ -306,6 +314,7 @@ export interface FileRoutesById {
   '/api/audit/$guildId': typeof ApiAuditGuildIdRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/discord': typeof ApiAuthDiscordRoute
+  '/api/bot/honeypot-release': typeof ApiBotHoneypotReleaseRoute
   '/api/bot/outbox': typeof ApiBotOutboxRoute
   '/api/bot/release': typeof ApiBotReleaseRoute
   '/api/bot/token': typeof ApiBotTokenRoute
@@ -344,6 +353,7 @@ export interface FileRouteTypes {
     | '/api/audit/$guildId'
     | '/api/auth/callback'
     | '/api/auth/discord'
+    | '/api/bot/honeypot-release'
     | '/api/bot/outbox'
     | '/api/bot/release'
     | '/api/bot/token'
@@ -380,6 +390,7 @@ export interface FileRouteTypes {
     | '/api/audit/$guildId'
     | '/api/auth/callback'
     | '/api/auth/discord'
+    | '/api/bot/honeypot-release'
     | '/api/bot/outbox'
     | '/api/bot/release'
     | '/api/bot/token'
@@ -416,6 +427,7 @@ export interface FileRouteTypes {
     | '/api/audit/$guildId'
     | '/api/auth/callback'
     | '/api/auth/discord'
+    | '/api/bot/honeypot-release'
     | '/api/bot/outbox'
     | '/api/bot/release'
     | '/api/bot/token'
@@ -453,6 +465,7 @@ export interface RootRouteChildren {
   ApiAuditGuildIdRoute: typeof ApiAuditGuildIdRoute
   ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
   ApiAuthDiscordRoute: typeof ApiAuthDiscordRoute
+  ApiBotHoneypotReleaseRoute: typeof ApiBotHoneypotReleaseRoute
   ApiBotOutboxRoute: typeof ApiBotOutboxRoute
   ApiBotReleaseRoute: typeof ApiBotReleaseRoute
   ApiBotTokenRoute: typeof ApiBotTokenRoute
@@ -585,6 +598,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/discord'
       fullPath: '/api/auth/discord'
       preLoaderRoute: typeof ApiAuthDiscordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bot/honeypot-release': {
+      id: '/api/bot/honeypot-release'
+      path: '/api/bot/honeypot-release'
+      fullPath: '/api/bot/honeypot-release'
+      preLoaderRoute: typeof ApiBotHoneypotReleaseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/bot/outbox': {
@@ -733,6 +753,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuditGuildIdRoute: ApiAuditGuildIdRoute,
   ApiAuthCallbackRoute: ApiAuthCallbackRoute,
   ApiAuthDiscordRoute: ApiAuthDiscordRoute,
+  ApiBotHoneypotReleaseRoute: ApiBotHoneypotReleaseRoute,
   ApiBotOutboxRoute: ApiBotOutboxRoute,
   ApiBotReleaseRoute: ApiBotReleaseRoute,
   ApiBotTokenRoute: ApiBotTokenRoute,

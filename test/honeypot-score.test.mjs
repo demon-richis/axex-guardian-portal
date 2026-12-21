@@ -20,6 +20,18 @@ test("scores each Honeypot signal with the specified weights", () => {
   assert.equal(scoreHoneypot({ legacyClientFlag: true }).score, 20);
 });
 
+test("a filled trap field scores exactly 50 without a legacy client flag", () => {
+  const result = scoreHoneypot({ trapFieldCount: 1, legacyClientFlag: false });
+  assert.equal(result.score, 50);
+  assert.deepEqual(result.reasons, ["trap_field_filled"]);
+});
+
+test("a filled trap field with no interaction remains exactly 70", () => {
+  const result = scoreHoneypot({ trapFieldCount: 1, interactionCount: 0 });
+  assert.equal(result.score, 70);
+  assert.deepEqual(result.reasons, ["trap_field_filled", "no_interaction"]);
+});
+
 test("applies amplifiers only after the base score reaches 30", () => {
   const weak = scoreHoneypot({ interactionCount: 0, vpn: true, newAccount: true });
   assert.equal(weak.score, 20);
@@ -34,6 +46,7 @@ test("uses sensitivity thresholds and requires a strong signal for act", () => {
   assert.equal(scoreHoneypot({ webdriver: true, tooFast: true }, "low").band, "flag");
   assert.equal(scoreHoneypot({ trapButtonTrusted: true, webdriver: true }, "medium").band, "flag");
   assert.equal(scoreHoneypot({ trapFieldCount: 1, webdriver: true }, "high").band, "act");
+  assert.equal(scoreHoneypot({ trapFieldCount: 1 }, "high").band, "flag");
 
   const weakOnly = scoreHoneypot(
     {

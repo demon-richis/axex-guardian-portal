@@ -842,6 +842,34 @@ test("a legacy honeypot trigger is weak and cannot cause an act", async () => {
   }
 });
 
+test("new trap payloads ignore the legacy honeypot boolean for scoring", async () => {
+  const { client, db } = await freshDb();
+  try {
+    const seed = await seedToken(db);
+    const { challenge } = await challengeFor(db, seed.token);
+    const result = await submitVerificationChallenge(
+      db,
+      submitInput(seed, challenge, "unused", {
+        honeypotTriggered: true,
+        trapValues: { field_a: "filled" },
+        now: new Date(Date.now() + 1_000),
+        turnstileEnvironment: { NODE_ENV: "production", TURNSTILE_SECRET_KEY: "test-secret" },
+        turnstileFetch: async () =>
+          Response.json({
+            success: true,
+            action: "axex_verify",
+            hostname: "portal.test",
+            cdata: challenge.turnstileCData,
+          }),
+      }),
+    );
+    assert.equal(result.honeypotScore, 50);
+    assert.deepEqual(result.honeypotReasons, ["trap_field_filled"]);
+  } finally {
+    await client.close();
+  }
+});
+
 test("shadow honeypot is a red flag but never blocks, locks, or becomes critical", async () => {
   const { client, db } = await freshDb();
   try {
